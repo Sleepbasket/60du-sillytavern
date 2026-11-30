@@ -2,13 +2,12 @@ import { initTopbar } from './topbar.js?v=0.6.6';
 import { initLetter, registerLetterChatSurface } from './letter.js';
 import { initTeaHome } from './tea-home.js?v=0.6.6';
 import { initReception } from './reception.js';
-import { initHostTheme, initBrowserTheme } from './host-theme.js?v=0.7.0';
+import { initHostTheme, initBrowserTheme } from './host-theme.js?v=0.6.6';
 import { initReading } from './reading.js?v=0.6.6';
 import { initBackground } from './background.js?v=0.6.6';
 import { migrateBackgrounds, backgroundFor } from './background-settings.js?v=0.6.6';
 import { initGalleryPanel } from './gallery-panel.js?v=0.6.6';
-import { VERSION, initRelease } from './releases.js?v=0.7.0';
-import { initRedbird } from './redbird.js?v=0.7.0';
+import { VERSION, initRelease } from './releases.js?v=0.6.6';
 
 const KEY = 'manbei_shoutie';
 const DEFAULT = Object.freeze({
@@ -35,7 +34,6 @@ let cleanupLetter = () => {};
 let cleanupTeaHome = () => {};
 let cleanupReception = () => {};
 let cleanupThemeBridge = null;
-let cleanupRedbird = () => {};
 let reading = null;
 let browserTheme = null;
 let backgroundView = null;
@@ -320,7 +318,7 @@ function begin() {
   readingMedia.addEventListener?.('change', onReadingViewportChange);
   const link = document.createElement('link');
   link.id = 'mist-theme-link'; link.rel = 'stylesheet';
-  link.href = new URL('./theme.css?v=0.7.0', import.meta.url).href;
+  link.href = new URL('./theme.css?v=0.6.6', import.meta.url).href;
   document.head.append(link);
   const canvas = document.createElement('div');
   canvas.id = 'mist-chat-canvas';
@@ -336,7 +334,6 @@ function begin() {
   cleanupLetter = initLetter(letterEvents);
   reading = initReading();
   makePanel();
-  cleanupRedbird = initRedbird();
   window.addEventListener('resize', fitPanel, { passive: true });
   window.visualViewport?.addEventListener('resize', fitPanel, { passive: true });
   window.visualViewport?.addEventListener('scroll', fitPanel, { passive: true });
@@ -350,7 +347,7 @@ function begin() {
   if (eventSource && chatChanged) eventSource.on(chatChanged, listenChat);
   apply();
 }
-function stop({ restoreRedbirdLook = false } = {}) {
+function stop() {
   clearTimeout(startupTimer);
   if (!started) return;
   started = false;
@@ -383,7 +380,6 @@ function stop({ restoreRedbirdLook = false } = {}) {
   document.getElementById('mist-theme-link')?.remove();
   document.getElementById('mist-chat-canvas')?.remove();
   document.body.classList.remove('mist-night', 'mist-chat-image', 'mist-ui-ready', 'mist-quote-tint', 'mist-indent', 'mist-equal-margins', 'mist-paper-texture');
-  cleanupRedbird({ restoreLook: restoreRedbirdLook }); cleanupRedbird = () => {};
   for (const name of ['--mist-focus-x','--mist-focus-y','--mist-focus-scale','--mist-font-size','--mist-font-scale','--mist-line-height','--mist-blur','--mist-darkness','--mist-chat-image','--mist-bg-position-x','--mist-bg-position-y','--mist-bg-scale','--mist-image-overlay'])
     document.body.style.removeProperty(name);
 }
@@ -414,7 +410,7 @@ export function onEnable() { startBridge(true); }
 export function registerChatSurface() { registerLetterChatSurface(); }
 export function onDisable() {
   clearTimeout(bridgeTimer);
+  stop();
   cleanupThemeBridge?.();
   cleanupThemeBridge = null;
-  stop({ restoreRedbirdLook: true });
 }
