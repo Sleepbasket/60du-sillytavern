@@ -5563,10 +5563,15 @@ body.mist-night #mist-shortcuts #mist-panel .mist-gallery .mist-gallery-item[ari
 #mist-shortcuts #mist-panel .mist-gallery-actions button { font-size: 11px !important; }
 #mist-shortcuts #mist-panel .mist-upload { flex-wrap: wrap; }
 #mist-shortcuts #mist-panel .mist-upload input { min-width: 0; max-width: 100%; }
-/* Only the missing font icon is targeted. Character-avatar images are untouched. */
-body.mist-ui-ready #quick-reply-rocket-button > i.fa-star-and-crescent {
-  display: inline-block !important; font-size: 20px !important; line-height: 1 !important;
-  color: var(--mist-ink) !important; text-shadow: none !important; filter: none !important;
+/* Native send glyph is already hidden via ::before; retain a usable size for
+   neighboring extensions that copy its computed style. The drawn SVG is unchanged. */
+body.mist-ui-ready #nonQRFormItems #send_but { font-size: 20px !important; }
+/* QR may already have copied the previous zero font size. Restore its em reference,
+   including other font icons, inline SVG and uploaded images sized in em.
+   Keep QR's child sizes, image colors and character-avatar styling intact. */
+body.mist-ui-ready #quick-reply-rocket-button {
+  font-size: 20px !important; line-height: 1 !important;
+  color: var(--mist-ink) !important; text-shadow: none !important;
 }
 body.mist-ui-ready #chat .mist-tea-archive-status {
   padding: 6px 0 12px; color: var(--mist-muted); font-size: 12px;

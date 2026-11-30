@@ -1,4 +1,4 @@
-import { createChatArchive } from './home-history.js?v=0.6.2';
+import { createChatArchive } from './home-history.js?v=0.6.3';
 
 export function initTeaHome() {
   const doc = $('#chat')[0]?.ownerDocument || document;

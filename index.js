@@ -1,13 +1,13 @@
-import { initTopbar } from './topbar.js?v=0.6.2';
+import { initTopbar } from './topbar.js?v=0.6.3';
 import { initLetter, registerLetterChatSurface } from './letter.js';
-import { initTeaHome } from './tea-home.js?v=0.6.2';
+import { initTeaHome } from './tea-home.js?v=0.6.3';
 import { initReception } from './reception.js';
 import { initHostTheme } from './host-theme.js';
-import { initReading } from './reading.js?v=0.6.2';
-import { initBackground } from './background.js?v=0.6.2';
-import { migrateBackgrounds, backgroundFor } from './background-settings.js?v=0.6.2';
-import { initGalleryPanel } from './gallery-panel.js?v=0.6.2';
-import { VERSION, initRelease } from './releases.js?v=0.6.2';
+import { initReading } from './reading.js?v=0.6.3';
+import { initBackground } from './background.js?v=0.6.3';
+import { migrateBackgrounds, backgroundFor } from './background-settings.js?v=0.6.3';
+import { initGalleryPanel } from './gallery-panel.js?v=0.6.3';
+import { VERSION, initRelease } from './releases.js?v=0.6.3';
 
 const KEY = 'manbei_shoutie';
 const DEFAULT = Object.freeze({
@@ -310,7 +310,7 @@ function begin() {
   readingMedia.addEventListener?.('change', onReadingViewportChange);
   const link = document.createElement('link');
   link.id = 'mist-theme-link'; link.rel = 'stylesheet';
-  link.href = new URL('./theme.css?v=0.6.2', import.meta.url).href;
+  link.href = new URL('./theme.css?v=0.6.3', import.meta.url).href;
   document.head.append(link);
   const canvas = document.createElement('div');
   canvas.id = 'mist-chat-canvas';

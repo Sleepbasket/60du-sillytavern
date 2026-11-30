@@ -1,5 +1,5 @@
-import { createImageLibrary } from './image-library.js?v=0.6.2';
-import { backgroundFor, selectBackground, adjustBackground, forgetImage } from './background-settings.js?v=0.6.2';
+import { createImageLibrary } from './image-library.js?v=0.6.3';
+import { backgroundFor, selectBackground, adjustBackground, forgetImage } from './background-settings.js?v=0.6.3';
 
 export function initGalleryPanel(section, { settings, context, character, save, onChange, storage }) {
   const doc = section.ownerDocument;
