@@ -3,12 +3,13 @@
   "loading_order": 100,
   "js": "index.js",
   "author": "60度",
-  "version": "0.5.3",
+  "version": "0.6.0",
   "hooks": {
     "chatSurface": "registerChatSurface",
     "activate": "onActivate",
     "enable": "onEnable",
     "disable": "onDisable",
     "delete": "onDisable"
-  }
+  },
+  "homePage": "https://github.com/Sleepbasket/60du-sillytavern"
 }

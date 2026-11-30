@@ -1,0 +1,102 @@
+export const VERSION = '0.6.0';
+export const FEATURES = [
+  '昼夜主题与四条快捷入口，UI 主题菜单即时切换。',
+  '角色横幅位置与比例，可按角色保存。',
+  '正文 px 字号、行距，支持滑块或数值输入；手机默认 13.5px。',
+  '引号淡底色、逐行圆角与可选两字首行缩进。',
+  '日夜独立背景，支持纯色、纸纹（日间）、角色原图和本地图库。',
+  '缩略图横向选图、角色绑定、原图缩放、焦点、模糊与遮罩。',
+  '茶包首页、茶小二接待台与信笺正文。',
+  'QR 助手星月图标昼夜适配，角色头像保留。',
+  'Git 更新提示、当前功能与更新日志。'
+];
+export const CHANGELOG = [
+  ['0.6.0', '新增正文数值模式、日间图片、本地图库与角色背景绑定；适配 QR 星月图标；新增更新提示与功能日志入口。'],
+  ['0.5.3', '手机默认字号独立为 13.5px；修复长面板底部滚动与安全留白。'],
+  ['0.5.2', '改进滑块、纸纹、相邻引用底色与完整原图缩放。'],
+  ['0.5.1', '增加引号底色下方留白，保持逐行 4px 圆角。'],
+  ['0.5.0', '加入行距、引用底色、可选首行缩进、图片比例和日间纸纹。'],
+  ['0.4.4', '修复夜间嵌入式状态栏透明区域变白。'],
+  ['0.4.3', '修复手机背景竖条与首页背景透出。'],
+  ['0.4.2', '隐藏给 AI 的普通历史消息也显示信笺样式。'],
+  ['0.4.1', '接入历史消息重新挂载的信笺处理。'],
+  ['0.4.0', '更名为 60度，加入原生 UI 主题切换联动。']
+];
+const REPO = 'https://raw.githubusercontent.com/Sleepbasket/60du-sillytavern/main/manifest.json';
+let cached = null;
+export function compareVersions(a, b) {
+  const parts = value => String(value).replace(/^v/, '').split('.').map(v => parseInt(v, 10) || 0);
+  const x = parts(a), y = parts(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0) ? 1 : -1;
+  return 0;
+}
+export function initRelease(panel, { context, extensionUrl, openManager }) {
+  const doc = panel.ownerDocument;
+  const info = panel.querySelector('.mist-about');
+  const tag = panel.querySelector('.mist-update-tag');
+  const status = panel.querySelector('.mist-update-status');
+  let alive = true, busy = false, controller;
+  const features = doc.createElement('ul');
+  for (const text of FEATURES) { const li = doc.createElement('li'); li.textContent = text; features.append(li); }
+  info.querySelector('.mist-features').append(features);
+  for (const [version, text] of CHANGELOG) {
+    const p = doc.createElement('p'), b = doc.createElement('strong');
+    b.textContent = version + ' · '; p.append(b, doc.createTextNode(text));
+    info.querySelector('.mist-changelog').append(p);
+  }
+  function show(result) {
+    if (!alive) return;
+    tag.hidden = !result.update;
+    tag.textContent = '有更新';
+    status.textContent = result.message;
+  }
+  async function check(force = false) {
+    if (!alive || busy) return;
+    if (!force && cached && Date.now() - cached.time < 30 * 60 * 1000) { show(cached); return; }
+    busy = true; status.textContent = '正在检查更新…';
+    controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    try {
+      let result;
+      const headers = context()?.getRequestHeaders?.();
+      if (headers) {
+        const folder = decodeURIComponent(new URL('./', extensionUrl).pathname.split('/').filter(Boolean).pop());
+        for (const global of [false, true]) {
+          try {
+            const response = await fetch('/api/extensions/version', { method: 'POST', headers,
+              body: JSON.stringify({ extensionName: folder, global }), signal: controller.signal });
+            if (!response.ok) continue;
+            const data = await response.json();
+            if (typeof data.isUpToDate === 'boolean' && data.remoteUrl) {
+              result = { update: !data.isUpToDate, message: data.isUpToDate ? '当前 Git 分支已是最新。' : '检测到更新，请到「扩展程序 → 管理扩展」更新 60度。' };
+              break;
+            }
+          } catch (error) { if (controller.signal.aborted) throw error; }
+        }
+      }
+      if (!result) {
+        const response = await fetch(REPO, { cache: 'no-store', credentials: 'omit', signal: controller.signal });
+        if (!response.ok) throw new Error('检查失败');
+        const remote = await response.json();
+        if (!/^\d+\.\d+\.\d+/.test(remote.version || '')) throw new Error('版本信息无效');
+        const comparison = compareVersions(remote.version, VERSION);
+        result = { update: comparison > 0, message: comparison > 0
+          ? '发现 ' + remote.version + '，请到扩展程序更新。'
+          : comparison < 0 ? '本地版本比公开版本更新。' : '当前版本已是最新。' };
+      }
+      if (alive) { cached = { ...result, time: Date.now() }; show(cached); }
+    } catch (error) {
+      if (alive) status.textContent = '暂时无法检查更新，可稍后重试。';
+    } finally { clearTimeout(timer); busy = false; }
+  }
+  const click = event => {
+    if (event.target.closest('.mist-about-toggle')) {
+      info.hidden = !info.hidden;
+      panel.querySelector('.mist-about-toggle').setAttribute('aria-expanded', String(!info.hidden));
+      panel.dispatchEvent(new Event('mist:resize'));
+    } else if (event.target.closest('.mist-check-updates')) check(true);
+    else if (event.target.closest('.mist-update-tag')) openManager();
+  };
+  panel.addEventListener('click', click);
+  return { onOpen: () => check(), cleanup() { alive = false; controller?.abort(); panel.removeEventListener('click', click); } };
+}

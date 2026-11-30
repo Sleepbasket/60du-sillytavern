@@ -4925,7 +4925,7 @@ body.mist-ui-ready.mist-night #chat .mes_text iframe {
   background: transparent !important;
 }
 body.mist-ui-ready #chat .mes_text {
-  font-size: calc(var(--mist-reading-base, var(--mainFontSize, 16px)) * var(--mist-font-scale, 1)) !important;
+  font-size: var(--mist-font-size, calc(var(--mist-reading-base, var(--mainFontSize, 16px)) * var(--mist-font-scale, 1))) !important;
   line-height: var(--mist-line-height, 1.75) !important;
 }
 body.mist-ui-ready.mist-quote-tint #chat > .mes.mist-letter .mes_text q,
@@ -4982,7 +4982,7 @@ body.mist-ui-ready.mist-night #chat > .mes.mist-letter > .mes_block {
   overflow: hidden;
   background: var(--mist-bg);
 }
-body.mist-ui-ready.mist-night.mist-chat-image:not(:has(#chat .welcomePanel)) #mist-chat-canvas,
+body.mist-ui-ready.mist-chat-image:not(:has(#chat .welcomePanel)) #mist-chat-canvas,
 body.mist-ui-ready.mist-paper-texture:not(.mist-night):not(:has(#chat .welcomePanel)) #mist-chat-canvas {
   display: block;
 }
@@ -4998,12 +4998,12 @@ body.mist-ui-ready.mist-paper-texture:not(.mist-night):not(:has(#chat .welcomePa
   border-radius: 0 !important;
   filter: blur(var(--mist-blur, 0px));
 }
-body.mist-night #mist-chat-canvas .mist-chat-image-layer { display: block; }
-body.mist-night #mist-chat-canvas::after {
+body.mist-chat-image #mist-chat-canvas .mist-chat-image-layer { display: block; }
+body.mist-chat-image #mist-chat-canvas::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: rgba(25, 26, 24, var(--mist-darkness, .55));
+  background: var(--mist-image-overlay, rgba(25, 26, 24, .55));
 }
 /* Grain and sparse fibers on the original cream paper, with no external asset. */
 body.mist-paper-texture:not(.mist-night) #mist-chat-canvas::before {
@@ -5026,7 +5026,7 @@ body.mist-paper-texture:not(.mist-night) #mist-chat-canvas::before {
     transform: none;
   }
 }
-body.mist-ui-ready.mist-night.mist-chat-image:not(:has(#chat .welcomePanel)) :is(
+body.mist-ui-ready.mist-chat-image:not(:has(#chat .welcomePanel)) :is(
   #top-bar, #top-settings-holder, #sheld, #chat, #form_sheld,
   #send_form, #nonQRFormItems, #leftSendForm, #rightSendForm, #send_textarea
 ),
@@ -5476,3 +5476,68 @@ body.mist-ui-ready #UI-presets-block [aria-disabled="true"] {
   cursor: not-allowed !important;
 }
 @media (max-width: 600px) { #mist-shortcuts { right: 4px; } #mist-shortcuts .mist-bars button { width: 12px !important; } }
+
+/* ===== 23. READING NUMBERS, LOCAL GALLERY AND RELEASE NOTES ===== */
+#mist-shortcuts #mist-panel [hidden] { display: none !important; }
+#mist-shortcuts #mist-panel .mist-panel-title { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+#mist-shortcuts #mist-panel header .mist-version { margin: 0; font-size: 10px; }
+#mist-shortcuts #mist-panel header .mist-icon-button {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; min-height: 24px !important; height: 24px;
+  margin: 0; padding: 2px !important; background: transparent !important;
+  color: var(--mist-muted) !important;
+}
+#mist-shortcuts #mist-panel header .mist-update-tag {
+  padding: 2px 5px !important; margin: 0; min-height: 20px !important;
+  font-size: 10px !important; line-height: 16px !important; color: var(--mist-deep-ink) !important;
+}
+#mist-shortcuts #mist-panel .mist-about { font-size: 12px; line-height: 1.65; }
+#mist-shortcuts #mist-panel .mist-about ul { padding-left: 16px; margin: 6px 0 12px; }
+#mist-shortcuts #mist-panel .mist-about p { margin: 7px 0; }
+#mist-shortcuts #mist-panel .mist-number-unit {
+  flex: 1 1 auto; display: flex; align-items: center; justify-content: flex-end; gap: 7px;
+}
+#mist-shortcuts #mist-panel input[type="number"] {
+  width: 92px; min-width: 0; height: 30px; box-sizing: border-box; padding: 4px 8px;
+  border: 0 !important; border-radius: 0; box-shadow: none !important;
+  background: #E7DECF !important; color: #38352F !important;
+  font: inherit !important; text-align: right;
+}
+body.mist-night #mist-shortcuts #mist-panel input[type="number"] {
+  background: #44443C !important; color: #E5DED2 !important; color-scheme: dark;
+}
+#mist-shortcuts #mist-panel .mist-background-section > label > select,
+#mist-shortcuts #mist-panel .mist-image-adjustments > label > select {
+  flex: 1; width: 65%; min-width: 0; margin-top: 0;
+}
+#mist-shortcuts #mist-panel .mist-gallery {
+  display: flex; gap: 7px; padding: 7px 0; overflow-x: auto;
+  overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin; scroll-snap-type: x proximity;
+}
+#mist-shortcuts #mist-panel .mist-gallery .mist-gallery-item {
+  flex: 0 0 65px; width: 65px; min-width: 0; margin: 0; padding: 4px !important;
+  scroll-snap-align: start; background: transparent !important; opacity: .72;
+}
+#mist-shortcuts #mist-panel .mist-gallery .mist-gallery-item[aria-pressed="true"] {
+  background: #E0D4C2 !important; opacity: 1;
+}
+body.mist-night #mist-shortcuts #mist-panel .mist-gallery .mist-gallery-item[aria-pressed="true"] {
+  background: #575144 !important;
+}
+#mist-shortcuts #mist-panel .mist-gallery-item img {
+  display: block; width: 57px; height: 55px; object-fit: cover; border-radius: 0; filter: none;
+}
+#mist-shortcuts #mist-panel .mist-gallery-item span {
+  display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 10px; line-height: 17px;
+}
+#mist-shortcuts #mist-panel .mist-gallery-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+#mist-shortcuts #mist-panel .mist-gallery-actions button { font-size: 11px !important; }
+#mist-shortcuts #mist-panel .mist-upload { flex-wrap: wrap; }
+#mist-shortcuts #mist-panel .mist-upload input { min-width: 0; max-width: 100%; }
+/* Only the missing font icon is targeted. Character-avatar images are untouched. */
+body.mist-ui-ready #quick-reply-rocket-button > i.fa-star-and-crescent {
+  display: inline-block !important; font-size: 20px !important; line-height: 1 !important;
+  color: var(--mist-ink) !important; text-shadow: none !important; filter: none !important;
+}
