@@ -1,4 +1,4 @@
-export const VERSION = '0.6.0';
+export const VERSION = '0.6.1';
 export const FEATURES = [
   '昼夜主题与四条快捷入口，UI 主题菜单即时切换。',
   '角色横幅位置与比例，可按角色保存。',
@@ -6,11 +6,12 @@ export const FEATURES = [
   '引号淡底色、逐行圆角与可选两字首行缩进。',
   '日夜独立背景，支持纯色、纸纹（日间）、角色原图和本地图库。',
   '缩略图横向选图、角色绑定、原图缩放、焦点、模糊与遮罩。',
-  '茶包首页、茶小二接待台与信笺正文。',
+  '汇总全部聊天的茶包首页、茶小二接待台与信笺正文。',
   'QR 助手星月图标昼夜适配，角色头像保留。',
   'Git 更新提示、当前功能与更新日志。'
 ];
 export const CHANGELOG = [
+  ['0.6.1', '全角色背景调节同步到已有角色配置；固定设置标题与关闭按钮，公告图标去底色；兼容 TauriTavern 更新检查；首页读取全部聊天记录，不再受最近 15 份限制。'],
   ['0.6.0', '新增正文数值模式、日间图片、本地图库与角色背景绑定；适配 QR 星月图标；新增更新提示与功能日志入口。'],
   ['0.5.3', '手机默认字号独立为 13.5px；修复长面板底部滚动与安全留白。'],
   ['0.5.2', '改进滑块、纸纹、相邻引用底色与完整原图缩放。'],
@@ -59,7 +60,13 @@ export function initRelease(panel, { context, extensionUrl, openManager }) {
     try {
       let result;
       const headers = context()?.getRequestHeaders?.();
-      if (headers) {
+      // TauriTavern 2.2.0 reports missing extension folders with a native toast,
+      // before a failed HTTP response reaches this code. Avoid probing that route.
+      const host = doc.defaultView || globalThis;
+      const tauri = host.__TAURI_RUNNING__ || host.__TAURITAVERN__ || host.__TAURITAVERN_HOST__ ||
+        host.__TAURI_INTERNALS__ || host.__TAURI__ || host.location?.protocol === 'tauri:' ||
+        /(?:^|\.)tauri\.localhost$/.test(host.location?.hostname || '');
+      if (headers && !tauri) {
         const folder = decodeURIComponent(new URL('./', extensionUrl).pathname.split('/').filter(Boolean).pop());
         for (const global of [false, true]) {
           try {

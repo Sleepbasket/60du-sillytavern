@@ -1,5 +1,5 @@
-import { createImageLibrary } from './image-library.js?v=0.6.0';
-import { backgroundFor, editBackground, forgetImage } from './background-settings.js?v=0.6.0';
+import { createImageLibrary } from './image-library.js?v=0.6.1';
+import { backgroundFor, editBackground, adjustBackground, forgetImage } from './background-settings.js?v=0.6.1';
 
 export function initGalleryPanel(section, { settings, context, character, save, onChange, storage }) {
   const doc = section.ownerDocument;
@@ -40,7 +40,7 @@ export function initGalleryPanel(section, { settings, context, character, save, 
     if (targetSignature === signature) return;
     targetSignature = signature;
     const select = section.querySelector('[name="backgroundTarget"]');
-    select.replaceChildren(new Option('全角色默认', ''));
+    select.replaceChildren(new Option('全角色', ''));
     for (const c of chars) select.append(new Option(c.name || c.avatar, c.avatar));
     if (target && !chars.some(c => c.avatar === target)) {
       select.append(new Option('已保存的角色 · ' + target, target));
@@ -87,11 +87,13 @@ export function initGalleryPanel(section, { settings, context, character, save, 
     const selected = (context()?.characters || []).find(c => c?.avatar === target);
     section.querySelector('.mist-background-target-note').textContent = target
       ? '图片与调节值绑定到「' + (selected?.name || target) + '」的' + (night ? '夜间' : '日间') + '背景，进入该角色时自动使用。'
-      : '未单独绑定背景的角色使用此默认设置。';
+      : '调节同步到所有角色（含当前角色），保留各自图片；选图作为未绑定角色的默认背景。';
     section.querySelector('[name="backgroundFit"]').value = current.fit;
     for (const [name,key] of Object.entries({backgroundX:'x',backgroundY:'y',backgroundScale:'scale',backgroundBlur:'blur',backgroundShade:'shade'}))
       section.querySelector('[name="' + name + '"]').value = current[key];
-    section.querySelector('.mist-image-adjustments').hidden = !['character','upload'].includes(current.source);
+    const boundImage = !target && Object.values(settings().characterBackgrounds || {})
+      .some(modes => ['character','upload'].includes(modes[mode()]?.source));
+    section.querySelector('.mist-image-adjustments').hidden = !boundImage && !['character','upload'].includes(current.source);
     section.querySelector('.mist-shade-note').textContent = night ? '遮罩越高，背景越暗。' : '遮罩越高，米白覆盖越多，文字更清楚。';
     section.querySelector('.mist-image-delete').disabled = busy || !current.imageId || !library.list().some(e => e.id === current.imageId);
     section.querySelector('.mist-background-unbind').disabled = busy || !target || !settings().characterBackgrounds?.[target]?.[mode()];
@@ -108,7 +110,7 @@ export function initGalleryPanel(section, { settings, context, character, save, 
   section.addEventListener('input', event => {
     event.stopPropagation();
     if (busy || !keys[event.target.name]) return;
-    editable()[keys[event.target.name]] = Number(event.target.value);
+    adjustBackground(settings(), mode(), target, keys[event.target.name], Number(event.target.value));
     live();
   });
   section.addEventListener('change', async event => {
@@ -121,7 +123,10 @@ export function initGalleryPanel(section, { settings, context, character, save, 
     }
     if (el.name === 'backgroundTarget') { target = el.value; sync(); onChange(true); return; }
     if (el.name === 'backgroundSource') editable().source = el.value;
-    else if (el.name === 'backgroundFit') { editable().fit = el.value; editable().scale = 100; }
+    else if (el.name === 'backgroundFit') {
+      adjustBackground(settings(), mode(), target, 'fit', el.value);
+      adjustBackground(settings(), mode(), target, 'scale', 100);
+    }
     else if (el.name === 'galleryFiles') {
       const files = [...el.files || []], s = settings(), selectedMode = mode(), selectedTarget = target;
       if (!files.length) return;

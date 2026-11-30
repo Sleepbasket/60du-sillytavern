@@ -23,6 +23,15 @@ export function editBackground(s, mode, avatar = '') {
   s.characterBackgrounds[avatar] ??= {};
   return s.characterBackgrounds[avatar][mode] ??= { ...backgroundFor(s, mode) };
 }
+
+// A global adjustment is deliberate: update existing role overrides as well.
+// Image/source bindings stay independent so each role keeps its own picture.
+export function adjustBackground(s, mode, avatar, key, value) {
+  editBackground(s, mode, avatar)[key] = value;
+  if (!avatar) for (const modes of Object.values(s.characterBackgrounds || {})) {
+    if (modes[mode]) modes[mode][key] = value;
+  }
+}
 export function forgetImage(s, id) {
   const all = [...Object.values(s.backgrounds), ...Object.values(s.characterBackgrounds || {}).flatMap(v => Object.values(v))];
   for (const cfg of all) if (cfg.imageId === id) { cfg.imageId = ''; if (cfg.source === 'upload') cfg.source = 'plain'; }

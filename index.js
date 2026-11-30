@@ -1,13 +1,13 @@
 import { initTopbar } from './topbar.js';
 import { initLetter, registerLetterChatSurface } from './letter.js';
-import { initTeaHome } from './tea-home.js';
+import { initTeaHome } from './tea-home.js?v=0.6.1';
 import { initReception } from './reception.js';
 import { initHostTheme } from './host-theme.js';
-import { initReading } from './reading.js?v=0.6.0';
-import { initBackground } from './background.js?v=0.6.0';
-import { migrateBackgrounds, backgroundFor } from './background-settings.js?v=0.6.0';
-import { initGalleryPanel } from './gallery-panel.js?v=0.6.0';
-import { VERSION, initRelease } from './releases.js?v=0.6.0';
+import { initReading } from './reading.js?v=0.6.1';
+import { initBackground } from './background.js?v=0.6.1';
+import { migrateBackgrounds, backgroundFor } from './background-settings.js?v=0.6.1';
+import { initGalleryPanel } from './gallery-panel.js?v=0.6.1';
+import { VERSION, initRelease } from './releases.js?v=0.6.1';
 
 const KEY = 'manbei_shoutie';
 const DEFAULT = Object.freeze({
@@ -192,7 +192,7 @@ function makePanel() {
     '<header><div class="mist-panel-title"><strong>60度</strong><small class="mist-version">' + VERSION + '</small>' +
     '<button type="button" class="mist-update-tag" hidden title="前往扩展程序更新">有更新</button>' +
     '<button type="button" class="mist-about-toggle mist-icon-button" aria-label="功能与更新日志" aria-expanded="false" title="功能与更新日志"><svg width="20" height="20" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="4" y="15" width="40" height="26" rx="2" stroke="currentColor" stroke-width="3"/><path d="M24 7L16 15H32L24 7ZM12 24H30M12 32H20" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>' +
-    '<button type="button" class="mist-close" aria-label="关闭设置">×</button></header>' +
+    '<button type="button" class="mist-close" aria-label="关闭设置">×</button></header><div class="mist-panel-scroll">' +
     '<section class="mist-about mist-section" hidden><strong>当前功能</strong><div class="mist-features"></div><strong>更新日志</strong><div class="mist-changelog"></div><button type="button" class="mist-check-updates">检查更新</button><small class="mist-update-status" role="status">打开面板时检查更新。</small></section>' +
     '<label class="mist-switch"><span>夜间模式</span><input type="checkbox" name="night"></label>' +
     '<div class="mist-section"><strong>角色横幅</strong><small class="mist-character-note"></small>' +
@@ -211,7 +211,7 @@ function makePanel() {
     '<small>首行缩进为两个中文字符；默认关闭。</small></div>' +
     '<div class="mist-section mist-background-section"></div>' +
     '<div class="mist-section"><strong>三条快捷入口</strong><div class="mist-shortcut-options"></div></div>' +
-    '<button type="button" class="mist-reset">恢复默认</button></section>';
+    '<button type="button" class="mist-reset">恢复默认</button></div></section>';
   const options = Object.entries(TARGETS).map(([value, item]) =>
     '<option value="' + value + '">' + item[0] + '</option>').join('');
   root.querySelector('.mist-shortcut-options').innerHTML = [0, 1, 2].map(i =>
@@ -307,7 +307,7 @@ function begin() {
   readingMedia.addEventListener?.('change', onReadingViewportChange);
   const link = document.createElement('link');
   link.id = 'mist-theme-link'; link.rel = 'stylesheet';
-  link.href = new URL('./theme.css?v=0.6.0', import.meta.url).href;
+  link.href = new URL('./theme.css?v=0.6.1', import.meta.url).href;
   document.head.append(link);
   const canvas = document.createElement('div');
   canvas.id = 'mist-chat-canvas';

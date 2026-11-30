@@ -1,3 +1,5 @@
+import { createChatArchive } from './home-history.js?v=0.6.1';
+
 export function initTeaHome() {
   const doc = $('#chat')[0]?.ownerDocument || document;
   const state = {
@@ -13,6 +15,7 @@ export function initTeaHome() {
   };
   const teaLabels = ['今日头牌', '近日常飲', '私藏一味'];
   const pinSVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l-1 6 3 3v2H6v-2l3-3-1-6ZM12 14v7"/></svg>';
+  const archive = createChatArchive({ doc, context: () => globalThis.SillyTavern?.getContext?.(), onChange: render });
   /* ===== 01. ELEMENT HELPERS ===== */
   function make(tag, cls = '', value = '') {
     const el = doc.createElement(tag);
@@ -31,6 +34,8 @@ export function initTeaHome() {
     return row.querySelector('.chatDate')?.textContent?.trim() || '';
   }
   function timeOf(row) {
+    const fullTime = archive.time(row) ?? row.dataset.mistTime;
+    if (fullTime !== undefined) return Number(fullTime) || 0;
     const text = row.querySelector('.chatDate')?.title || dateOf(row);
     const match = text.match(/(\d{4})[\/年.-](\d{1,2})[\/月.-](\d{1,2})(?:日)?(?:\s+(\d{1,2}):(\d{2}))?/);
     if (!match) return 0;
@@ -48,6 +53,8 @@ export function initTeaHome() {
       || '未命名对话';
   }
   function isPinned(row) {
+    const ownPin = archive.pinned(row);
+    if (ownPin !== undefined) return ownPin;
     const pin = row.querySelector('.pinChat');
     return Boolean(
       pin?.classList.contains('active') ||
@@ -98,7 +105,7 @@ export function initTeaHome() {
   /* ===== 03. CHARACTER GROUPING ===== */
   function getGroups() {
     const map = new Map();
-    const rows = [...state.list.querySelectorAll(':scope > .recentChat')];
+    const rows = archive.merge([...state.list.querySelectorAll(':scope > .recentChat')]);
     rows.forEach((row, position) => {
       const groupId = row.dataset.group?.trim() || '';
       const avatar = row.dataset.avatar?.trim() || '';
@@ -210,6 +217,8 @@ export function initTeaHome() {
     if (group.rows.length <= 1) return null;
     const history = make('div', 'mist-tea-history');
     history.hidden = !state.expanded.has(group.key);
+    // Full archives may contain thousands of files; build nested rows on demand.
+    if (history.hidden) return history;
     // 主展示聊天已经在外层，因此这里从第二段开始
     group.rows.slice(1).forEach((row, index) => {
       const rowIndex = index + 1;
@@ -347,6 +356,16 @@ export function initTeaHome() {
     ) return;
     state.groups = getGroups();
     const fragment = doc.createDocumentFragment();
+    if (archive.status()) {
+      const notice = make('div', 'mist-tea-archive-status', archive.status());
+      notice.setAttribute('role', 'status');
+      if (archive.hasError()) {
+        const retry = make('button', '', '重试'); retry.type = 'button';
+        retry.addEventListener('click', event => { event.stopPropagation(); void archive.refresh(); });
+        notice.append(retry);
+      }
+      fragment.append(notice);
+    }
     if (!state.groups.length) {
       fragment.append(
         make('p', 'mist-tea-empty', '今天还没有泡好的故事。')
@@ -407,6 +426,7 @@ export function initTeaHome() {
       btn.textContent = `${group.rows.length} 包 ${next ? '−' : '+'}`;
       btn.setAttribute('aria-expanded', String(next));
       btn.title = next ? '收起其他聊天' : '展开其他聊天';
+      render();
       return;
     }
     /* 外层主存档与内部其他存档使用独立菜单 */
@@ -430,7 +450,11 @@ export function initTeaHome() {
     /* 使用原生记录索引，0 始终表示外层主存档 */
     const rowIndex = Number(btn.dataset.rowIndex || 0);
     const row = group.rows[rowIndex];
-    if (!row?.isConnected) return;
+    if (!row) return;
+    if (archive.owns(row) || action === 'pin') {
+      closeMenus(); void archive.action(action, row); return;
+    }
+    if (!row.isConnected) return;
     if (action === 'open') {
       closeMenus();
       row.click();
@@ -499,6 +523,7 @@ export function initTeaHome() {
       list.parentNode.insertBefore(state.root, list);
       panel.classList.add('mist-tea-ready');
       if (state.title) state.title.textContent = '今日飲茶？';
+      void archive.refresh();
     }
     render();
   }
@@ -547,6 +572,7 @@ export function initTeaHome() {
   /* ===== 13. CLEANUP ===== */
   const cleanup = () => {
     state.active = false;
+    archive.cleanup();
     observer.disconnect();
     clearTimeout(state.timer);
     doc.removeEventListener('click', onOutsideClick, true);
