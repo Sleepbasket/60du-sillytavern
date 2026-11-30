@@ -1,4 +1,4 @@
-import { createChatArchive } from './home-history.js?v=0.6.3';
+import { createChatArchive } from './home-history.js?v=0.6.4';
 
 export function initTeaHome() {
   const doc = $('#chat')[0]?.ownerDocument || document;
@@ -218,7 +218,12 @@ export function initTeaHome() {
     const history = make('div', 'mist-tea-history');
     history.hidden = !state.expanded.has(group.key);
     // Full archives may contain thousands of files; build nested rows on demand.
-    if (history.hidden) return history;
+    if (!history.hidden) populateHistory(history, group);
+    return history;
+  }
+  function populateHistory(history, group) {
+    if (history.childElementCount) return;
+    const fragment = doc.createDocumentFragment();
     // 主展示聊天已经在外层，因此这里从第二段开始
     group.rows.slice(1).forEach((row, index) => {
       const rowIndex = index + 1;
@@ -241,9 +246,9 @@ export function initTeaHome() {
         makeMenuButton(false),
         makeActions(row, rowIndex, false)
       );
-      history.append(entry);
+      fragment.append(entry);
     });
-    return history;
+    history.append(fragment);
   }
   /* ===== 07. TOP THREE TEA BAGS ===== */
   function makeTea(group, index) {
@@ -420,13 +425,15 @@ export function initTeaHome() {
       const history = card.querySelector('.mist-tea-history');
       if (!history) return;
       const next = history.hidden;
+      // Fill this group's hidden container before revealing it. Rebuilding the
+      // whole archive here removes the clicked/focused button and scroll anchor.
+      if (next) populateHistory(history, group);
       history.hidden = !next;
       if (next) state.expanded.add(group.key);
       else state.expanded.delete(group.key);
       btn.textContent = `${group.rows.length} 包 ${next ? '−' : '+'}`;
       btn.setAttribute('aria-expanded', String(next));
       btn.title = next ? '收起其他聊天' : '展开其他聊天';
-      render();
       return;
     }
     /* 外层主存档与内部其他存档使用独立菜单 */
