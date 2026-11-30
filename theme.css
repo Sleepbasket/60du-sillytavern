@@ -4308,6 +4308,7 @@ body.mist-ui-ready #chat .mist-letter-art-title span {
 }
 /* ===== 21.2 信件本体 ===== */
 body.mist-ui-ready #chat > .mes.mist-letter {
+  --mist-letter-inline-inset: clamp(18px,3vw,38px);
   position: relative;
   display: block !important;
   flex: 0 0 auto;
@@ -4332,7 +4333,7 @@ body.mist-ui-ready #chat > .mes.mist-letter > .mes_block {
   max-width: 100% !important;
   min-width: 0;
   margin: 0 !important;
-  padding: 0 clamp(18px,3vw,38px) !important;
+  padding: 0 var(--mist-letter-inline-inset) !important;
   box-sizing: border-box;
   background: transparent !important;
   border: 0 !important;
@@ -4811,6 +4812,7 @@ body.mist-ui-ready #chat > .mes.mist-letter.mist-letter-last::after {
     transform: scale(.78);
   }
   body.mist-ui-ready #chat > .mes.mist-letter {
+    --mist-letter-inline-inset: 14px;
     padding: 5px 0 7px !important;
   }
   body.mist-ui-ready #chat > .mes.mist-letter > .mes_block {
@@ -4847,7 +4849,6 @@ body.mist-ui-ready #chat > .mes.mist-letter.mist-letter-last::after {
     margin: 15px auto 5px;
   }
 }
-
 /* ===== 22. EXTENSION CONTROLS AND NIGHT ===== */
 body.mist-ui-ready {
   --mist-paper: #F0EBE3;
@@ -5609,3 +5610,109 @@ body.mist-ui-ready #chat .mist-tea-archive-status button {
   /* Preserve the preset help link below the new fixed heading. */
   body.mist-ui-ready #left-nav-panel:has(> .mist-native-drawer-heading) > .topRightInset { top: 42px; }
 }
+
+/* ===== 25. READING ALIGNMENT AND TEA REASONING ===== */
+/* Keep the right inset; mirror it on the left, including a classic scrollbar.
+   Only letter pages change. Welcome cards and settings keep their own layout. */
+body.mist-ui-ready.mist-equal-margins #chat:has(> .mes.mist-letter) {
+  padding-left: var(--mist-equal-chat-left, 0px) !important;
+}
+body.mist-ui-ready.mist-equal-margins #chat > .mes.mist-letter > .mes_block {
+  padding-left: var(--mist-letter-inline-inset) !important;
+}
+body.mist-ui-ready #chat > .mes .mes_reasoning_details {
+  --reasoning-body-color: var(--mist-deep-ink);
+  --reasoning-em-color: var(--mist-muted);
+  --mist-reasoning-mark: rgba(156, 129, 93, .17);
+  margin-right: 0;
+  color: var(--mist-deep-ink);
+  font-size: var(--mist-font-size, 16px);
+  text-shadow: none;
+}
+body.mist-ui-ready #chat > .mes .mes_reasoning_summary {
+  margin-right: 0;
+  gap: 6px;
+  color: var(--mist-deep-ink);
+  background: transparent !important;
+  border: 0;
+}
+body.mist-ui-ready #chat > .mes .mes_reasoning_header_block { min-width: 0; }
+body.mist-ui-ready #chat > .mes .mes_reasoning_header {
+  gap: .4em;
+  width: fit-content;
+  max-width: 100%;
+  margin: .5em 0;
+  padding: 3px calc(1em + 7px) 3px 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  color: var(--mist-deep-ink) !important;
+  font: inherit;
+  font-size: clamp(10px, calc(var(--mist-font-size, 16px) * .82), 13px);
+  line-height: 1.7;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+body.mist-ui-ready #chat > .mes .mes_reasoning_header_title {
+  min-width: 0;
+  color: inherit !important;
+  font: inherit;
+  background: linear-gradient(to top, var(--mist-reasoning-mark) .28em, transparent .28em);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+body.mist-ui-ready #chat > .mes .mes_reasoning_header:is(:hover, :focus-visible) {
+  background: transparent !important;
+  color: var(--mist-ink) !important;
+}
+body.mist-ui-ready.mist-night #chat > .mes .mes_reasoning_details {
+  --mist-reasoning-mark: rgba(196, 169, 128, .24);
+}
+body.mist-ui-ready #chat > .mes .mes_reasoning_arrow {
+  color: var(--mist-accent) !important;
+  font-size: .65em;
+  width: .8em;
+  height: .8em;
+}
+body.mist-ui-ready #chat > .mes .mes_reasoning {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 4px 0 10px;
+  margin: 0 0 .75em;
+  background: transparent !important;
+  color: var(--mist-deep-ink) !important;
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none;
+  font: inherit;
+  line-height: var(--mist-line-height, 1.75);
+  text-shadow: none;
+}
+body.mist-ui-ready #chat > .mes .mes_reasoning :is(em, i) { color: var(--mist-muted); }
+body.mist-ui-ready #chat > .mes .mes_reasoning :is(q, u) { color: var(--SmartThemeQuoteColor); }
+body.mist-ui-ready #chat > .mes .mes_reasoning_actions { filter: none; }
+body.mist-ui-ready #chat > .mes .mes_reasoning_actions :is(.mes_button, .menu_button) {
+  opacity: .75;
+  filter: none;
+  background: transparent !important;
+  color: var(--mist-muted) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+body.mist-ui-ready #chat > .mes .mes_reasoning_actions :is(.mes_button, .menu_button):is(:hover, :focus-visible) {
+  opacity: 1;
+  background: transparent !important;
+  color: var(--mist-ink) !important;
+}
+body.mist-ui-ready #chat > .mes .reasoning_edit_textarea {
+  box-sizing: border-box;
+  width: 100%;
+  background: var(--mist-paper) !important;
+  color: var(--mist-ink) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  font-size: var(--mist-font-size, 16px);
+  line-height: var(--mist-line-height, 1.75);
+}
+

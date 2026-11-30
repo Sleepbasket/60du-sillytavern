@@ -1,6 +1,60 @@
 // Keep a small selector bridge alive while the extension is enabled. The
 // native theme name remains untouched; only the visible selector has an extra
 // option for the extension's CSS and JavaScript theme.
+// Browser app chrome reads this metadata instead of the page's CSS variables.
+export function initBrowserTheme() {
+  const saved = new Map();
+  const ownWrites = new Map();
+  let color = '';
+  let alive = true;
+  function sync() {
+    if (!alive || !color) return;
+    let tags = [...document.head.querySelectorAll('meta[name="theme-color"]')];
+    if (!tags.length) {
+      const tag = document.createElement('meta');
+      tag.name = 'theme-color';
+      saved.set(tag, { created: true });
+      document.head.append(tag);
+      tags = [tag];
+    }
+    for (const tag of tags) {
+      if (!saved.has(tag)) saved.set(tag, { content: tag.getAttribute('content') });
+      if (tag.getAttribute('content') !== color) {
+        ownWrites.set(tag, (ownWrites.get(tag) || 0) + 1);
+        tag.setAttribute('content', color);
+      }
+    }
+  }
+  const observer = new MutationObserver(records => {
+    for (const record of records) if (record.type === 'attributes' && record.attributeName === 'content') {
+      const count = ownWrites.get(record.target) || 0;
+      if (count) ownWrites.set(record.target, count - 1);
+    }
+    sync();
+  });
+  observer.observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ['name', 'content'] });
+  return {
+    update(night) { color = night ? '#242522' : '#F8F7F1'; sync(); },
+    cleanup() {
+      alive = false;
+      // A jQuery-only native switch can update the chrome before our handler
+      // runs. Preserve that pending native write, even if its color matches ours.
+      const pending = new Map();
+      for (const record of observer.takeRecords()) if (record.type === 'attributes' && record.attributeName === 'content')
+        pending.set(record.target, (pending.get(record.target) || 0) + 1);
+      observer.disconnect();
+      for (const [tag, original] of saved) {
+        if ((pending.get(tag) || 0) > (ownWrites.get(tag) || 0) || tag.getAttribute('content') !== color) continue;
+        if (original.created) tag.remove();
+        else if (original.content == null) tag.removeAttribute('content');
+        else tag.setAttribute('content', original.content);
+      }
+      saved.clear();
+      ownWrites.clear();
+    }
+  };
+}
+
 export function initHostTheme({ isActive, onSelect }) {
   const optionValue = '__manbei_shoutie_extension__';
   const actionIds = [
@@ -11,7 +65,6 @@ export function initHostTheme({ isActive, onSelect }) {
   const suppressedStyles = new Map();
   const actionAria = new Map();
   let select = null;
-  let originalSelectDisabled = false;
   let lastNativeTheme = '';
   let customCssInput = null;
   let originalInputDisabled = false;
@@ -60,12 +113,23 @@ export function initHostTheme({ isActive, onSelect }) {
     event.stopImmediatePropagation();
   }
   function onThemeChange(event) {
-    if (!alive || event.currentTarget !== select) return;
-    const chosen = select.value;
+    const target = event.target;
+    if (!alive || !(target instanceof HTMLSelectElement) || target.id !== 'themes' ||
+        target !== document.getElementById('themes')) return;
+    const chosen = target.value;
+    if (!chosen) return;
+    bindSelect(true);
     if (chosen === optionValue) {
       // The native handler only knows saved JSON themes. Keep its actual theme
       // name intact while showing the extension's option in the selector.
       event.stopImmediatePropagation();
+      // A jQuery-only change may have reached the host first. Its normal theme
+      // list does not contain our extension option; retain the real saved name.
+      const ctx = globalThis.SillyTavern?.getContext?.();
+      if (ctx?.powerUserSettings?.theme === optionValue && lastNativeTheme) {
+        ctx.powerUserSettings.theme = lastNativeTheme;
+        ctx.saveSettingsDebounced?.();
+      }
       if (!isActive()) onSelect(true);
       sync();
       return;
@@ -76,21 +140,42 @@ export function initHostTheme({ isActive, onSelect }) {
     setActionState(false);
     // Let SillyTavern's own change handler apply and save the chosen theme.
   }
-  function bindSelect() {
+  function onJqueryThemeChange(event) {
+    // Native events are already handled on window capture. Select2 and other
+    // theme pickers can emit a jQuery-only change with no native event.
+    if (!event.originalEvent) onThemeChange(event);
+  }
+  function unbindSelect() {
+    if (select && typeof globalThis.$ === 'function')
+      globalThis.$(select).off('change.mistThemeBridge', onJqueryThemeChange);
+  }
+  function refreshSelectDisplay() {
+    if (!select || typeof globalThis.$ !== 'function') return;
+    const wrapped = globalThis.$(select);
+    if (wrapped.data('select2') || select.classList.contains('select2-hidden-accessible'))
+      wrapped.trigger('change.select2');
+  }
+  function bindSelect(keepValue = false) {
     const next = document.getElementById('themes');
     if (!next || !next.options.length) return;
     if (next !== select) {
-      select?.removeEventListener('change', onThemeChange, true);
+      unbindSelect();
       select = next;
-      originalSelectDisabled = next.disabled;
-      if (next.value && next.value !== optionValue) lastNativeTheme = next.value;
-      next.addEventListener('change', onThemeChange, true);
+      const saved = globalThis.SillyTavern?.getContext?.()?.powerUserSettings?.theme;
+      if (saved && saved !== optionValue) lastNativeTheme = saved;
+      else if (next.value && next.value !== optionValue) lastNativeTheme = next.value;
+      if (!lastNativeTheme) lastNativeTheme = [...next.options].find(option => option.value && option.value !== optionValue)?.value || '';
+      if (typeof globalThis.$ === 'function')
+        globalThis.$(next).on('change.mistThemeBridge', onJqueryThemeChange);
     }
     if (!select.querySelector('option[value="' + optionValue + '"]')) {
       select.append(new Option('60度', optionValue));
     }
-    select.disabled = false;
-    if (isActive() && select.value !== optionValue) select.value = optionValue;
+    // Do not unlock a select while another extension is fetching its theme.
+    if (!keepValue && isActive() && select.value !== optionValue) {
+      select.value = optionValue;
+      refreshSelectDisplay();
+    }
   }
   function sync() {
     if (!alive) return;
@@ -101,6 +186,9 @@ export function initHostTheme({ isActive, onSelect }) {
   }
 
   document.addEventListener('click', guardNativeActions, true);
+  // Window capture runs before document-level lazy loaders. Only the extension
+  // option is consumed; native choices continue to the host/other extensions.
+  window.addEventListener('change', onThemeChange, true);
   const headObserver = new MutationObserver(sync);
   headObserver.observe(document.head, { childList: true, subtree: true });
   const retry = setInterval(sync, 1200);
@@ -111,9 +199,10 @@ export function initHostTheme({ isActive, onSelect }) {
     headObserver.disconnect();
     clearInterval(retry);
     document.removeEventListener('click', guardNativeActions, true);
+    window.removeEventListener('change', onThemeChange, true);
     restoreCustomCss();
     setActionState(false);
-    select?.removeEventListener('change', onThemeChange, true);
+    unbindSelect();
     if (select) {
       if (select.value === optionValue) {
         const fallback = [...select.options].find(option => option.value === lastNativeTheme)
@@ -121,7 +210,7 @@ export function initHostTheme({ isActive, onSelect }) {
         if (fallback) select.value = fallback.value;
       }
       select.querySelector('option[value="' + optionValue + '"]')?.remove();
-      select.disabled = originalSelectDisabled;
+      refreshSelectDisplay();
     }
   };
 }

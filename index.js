@@ -1,18 +1,18 @@
-import { initTopbar } from './topbar.js?v=0.6.4';
+import { initTopbar } from './topbar.js?v=0.6.5';
 import { initLetter, registerLetterChatSurface } from './letter.js';
-import { initTeaHome } from './tea-home.js?v=0.6.4';
+import { initTeaHome } from './tea-home.js?v=0.6.5';
 import { initReception } from './reception.js';
-import { initHostTheme } from './host-theme.js';
-import { initReading } from './reading.js?v=0.6.4';
-import { initBackground } from './background.js?v=0.6.4';
-import { migrateBackgrounds, backgroundFor } from './background-settings.js?v=0.6.4';
-import { initGalleryPanel } from './gallery-panel.js?v=0.6.4';
-import { VERSION, initRelease } from './releases.js?v=0.6.4';
+import { initHostTheme, initBrowserTheme } from './host-theme.js?v=0.6.5';
+import { initReading } from './reading.js?v=0.6.5';
+import { initBackground } from './background.js?v=0.6.5';
+import { migrateBackgrounds, backgroundFor } from './background-settings.js?v=0.6.5';
+import { initGalleryPanel } from './gallery-panel.js?v=0.6.5';
+import { VERSION, initRelease } from './releases.js?v=0.6.5';
 
 const KEY = 'manbei_shoutie';
 const DEFAULT = Object.freeze({
   themeActive: true, night: false, font: 100, mobileFont: 100, lineHeight: 175,
-  numericMode: false, fontPx: null, mobileFontPx: null, quoteTint: true, indent: false, dayBackground: 'plain', scope: 'global',
+  numericMode: false, fontPx: null, mobileFontPx: null, quoteTint: true, indent: false, equalMargins: false, dayBackground: 'plain', scope: 'global',
   focus: { x: 50, y: 25, scale: 100 }, characters: {},
   background: 'none', blur: 0, darkness: 55,
   backgroundFocus: { x: 50, y: 50, scale: 100, fit: 'cover' }, backgroundFocusByCharacter: {},
@@ -35,6 +35,7 @@ let cleanupTeaHome = () => {};
 let cleanupReception = () => {};
 let cleanupThemeBridge = null;
 let reading = null;
+let browserTheme = null;
 let backgroundView = null;
 let backgroundPanel = null;
 let releaseView = null;
@@ -99,7 +100,10 @@ function apply({ syncPanel = true } = {}) {
   body.classList.toggle('mist-night', !!s.night);
   body.classList.toggle('mist-quote-tint', !!s.quoteTint);
   body.classList.toggle('mist-indent', !!s.indent);
+  body.classList.toggle('mist-equal-margins', !!s.equalMargins);
+  browserTheme?.update(!!s.night);
   reading?.setEnabled(!!s.indent);
+  reading?.setEqualMargins(!!s.equalMargins);
   reading?.setQuoteEnabled(!!s.quoteTint);
   const current = character();
   const focus = s.characters?.[current?.key] || s.focus;
@@ -139,6 +143,7 @@ function apply({ syncPanel = true } = {}) {
     panel.querySelector('[name="lineHeight"]').value = s.lineHeight;
     panel.querySelector('[name="quoteTint"]').checked = !!s.quoteTint;
     panel.querySelector('[name="indent"]').checked = !!s.indent;
+    panel.querySelector('[name="equalMargins"]').checked = !!s.equalMargins;
     panel.querySelectorAll('[name="shortcut"]').forEach((el, i) => { el.value = s.shortcuts[i]; });
     for (const key of ['x', 'y', 'scale']) panel.querySelector('[name="' + key + '"]').value = focus[key];
     panel.querySelector('.mist-character-note').textContent = current ? current.name : '当前没有选中的角色';
@@ -208,7 +213,9 @@ function makePanel() {
     '<small class="mist-font-note"></small>' +
     '<label class="mist-switch"><span>引号淡底色</span><input type="checkbox" name="quoteTint"></label>' +
     '<label class="mist-switch"><span>首行缩进</span><input type="checkbox" name="indent"></label>' +
-    '<small>首行缩进为两个中文字符；默认关闭。</small></div>' +
+    '<small>首行缩进为两个中文字符；默认关闭。</small>' +
+    '<label class="mist-switch"><span>左右等边距</span><input type="checkbox" name="equalMargins"></label>' +
+    '<small>以右侧留白为准，让信笺两边距离一致；默认关闭。</small></div>' +
     '<div class="mist-section mist-background-section"></div>' +
     '<div class="mist-section"><strong>三条快捷入口</strong><div class="mist-shortcut-options"></div></div>' +
     '<button type="button" class="mist-reset">恢复默认</button></div></section>';
@@ -254,7 +261,7 @@ function makePanel() {
       flushLiveApply(); save(); return;
     }
     if (el.name === 'night') s.night = el.checked;
-    else if (['quoteTint', 'indent', 'numericMode'].includes(el.name)) s[el.name] = el.checked;
+    else if (['quoteTint', 'indent', 'numericMode', 'equalMargins'].includes(el.name)) s[el.name] = el.checked;
     else if (el.name === 'scope') s.scope = el.value;
     else if (el.name === 'shortcut') {
       const index = Number(el.dataset.index), previous = s.shortcuts[index];
@@ -306,11 +313,12 @@ function begin() {
     startupTimer = setTimeout(begin, 250); return;
   }
   started = true;
+  browserTheme = initBrowserTheme();
   readingMedia = window.matchMedia(PHONE_MEDIA);
   readingMedia.addEventListener?.('change', onReadingViewportChange);
   const link = document.createElement('link');
   link.id = 'mist-theme-link'; link.rel = 'stylesheet';
-  link.href = new URL('./theme.css?v=0.6.4', import.meta.url).href;
+  link.href = new URL('./theme.css?v=0.6.5', import.meta.url).href;
   document.head.append(link);
   const canvas = document.createElement('div');
   canvas.id = 'mist-chat-canvas';
@@ -356,6 +364,8 @@ function stop() {
   cleanupLetter();
   reading?.cleanup();
   reading = null;
+  browserTheme?.cleanup();
+  browserTheme = null;
   backgroundPanel?.cleanup(); backgroundPanel = null;
   releaseView?.cleanup(); releaseView = null;
   backgroundView?.cleanup();
@@ -369,7 +379,7 @@ function stop() {
   document.getElementById('mist-shortcuts')?.remove();
   document.getElementById('mist-theme-link')?.remove();
   document.getElementById('mist-chat-canvas')?.remove();
-  document.body.classList.remove('mist-night', 'mist-chat-image', 'mist-ui-ready', 'mist-quote-tint', 'mist-indent', 'mist-paper-texture');
+  document.body.classList.remove('mist-night', 'mist-chat-image', 'mist-ui-ready', 'mist-quote-tint', 'mist-indent', 'mist-equal-margins', 'mist-paper-texture');
   for (const name of ['--mist-focus-x','--mist-focus-y','--mist-focus-scale','--mist-font-size','--mist-font-scale','--mist-line-height','--mist-blur','--mist-darkness','--mist-chat-image','--mist-bg-position-x','--mist-bg-position-y','--mist-bg-scale','--mist-image-overlay'])
     document.body.style.removeProperty(name);
 }
