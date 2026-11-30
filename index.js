@@ -1,13 +1,13 @@
-import { initTopbar } from './topbar.js?v=0.6.5';
+import { initTopbar } from './topbar.js?v=0.6.6';
 import { initLetter, registerLetterChatSurface } from './letter.js';
-import { initTeaHome } from './tea-home.js?v=0.6.5';
+import { initTeaHome } from './tea-home.js?v=0.6.6';
 import { initReception } from './reception.js';
-import { initHostTheme, initBrowserTheme } from './host-theme.js?v=0.6.5';
-import { initReading } from './reading.js?v=0.6.5';
-import { initBackground } from './background.js?v=0.6.5';
-import { migrateBackgrounds, backgroundFor } from './background-settings.js?v=0.6.5';
-import { initGalleryPanel } from './gallery-panel.js?v=0.6.5';
-import { VERSION, initRelease } from './releases.js?v=0.6.5';
+import { initHostTheme, initBrowserTheme } from './host-theme.js?v=0.6.6';
+import { initReading } from './reading.js?v=0.6.6';
+import { initBackground } from './background.js?v=0.6.6';
+import { migrateBackgrounds, backgroundFor } from './background-settings.js?v=0.6.6';
+import { initGalleryPanel } from './gallery-panel.js?v=0.6.6';
+import { VERSION, initRelease } from './releases.js?v=0.6.6';
 
 const KEY = 'manbei_shoutie';
 const DEFAULT = Object.freeze({
@@ -214,8 +214,8 @@ function makePanel() {
     '<label class="mist-switch"><span>引号淡底色</span><input type="checkbox" name="quoteTint"></label>' +
     '<label class="mist-switch"><span>首行缩进</span><input type="checkbox" name="indent"></label>' +
     '<small>首行缩进为两个中文字符；默认关闭。</small>' +
-    '<label class="mist-switch"><span>左右等边距</span><input type="checkbox" name="equalMargins"></label>' +
-    '<small>以右侧留白为准，让信笺两边距离一致；默认关闭。</small></div>' +
+    '<label class="mist-switch"><span>正文两端对齐</span><input type="checkbox" name="equalMargins"></label>' +
+    '<small>整行文字左右齐边，段落末行自然靠左；默认关闭。</small></div>' +
     '<div class="mist-section mist-background-section"></div>' +
     '<div class="mist-section"><strong>三条快捷入口</strong><div class="mist-shortcut-options"></div></div>' +
     '<button type="button" class="mist-reset">恢复默认</button></div></section>';
@@ -318,7 +318,7 @@ function begin() {
   readingMedia.addEventListener?.('change', onReadingViewportChange);
   const link = document.createElement('link');
   link.id = 'mist-theme-link'; link.rel = 'stylesheet';
-  link.href = new URL('./theme.css?v=0.6.5', import.meta.url).href;
+  link.href = new URL('./theme.css?v=0.6.6', import.meta.url).href;
   document.head.append(link);
   const canvas = document.createElement('div');
   canvas.id = 'mist-chat-canvas';

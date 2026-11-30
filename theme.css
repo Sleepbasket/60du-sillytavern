@@ -5620,6 +5620,10 @@ body.mist-ui-ready.mist-equal-margins #chat:has(> .mes.mist-letter) {
 body.mist-ui-ready.mist-equal-margins #chat > .mes.mist-letter > .mes_block {
   padding-left: var(--mist-letter-inline-inset) !important;
 }
+body.mist-ui-ready.mist-equal-margins #chat > .mes.mist-letter .mes_text > p:not([align]):not([style*="text-align"]) {
+  text-align: justify !important;
+  text-align-last: start !important;
+}
 body.mist-ui-ready #chat > .mes .mes_reasoning_details {
   --reasoning-body-color: var(--mist-deep-ink);
   --reasoning-em-color: var(--mist-muted);
