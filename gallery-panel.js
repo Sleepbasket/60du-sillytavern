@@ -1,5 +1,5 @@
-import { createImageLibrary } from './image-library.js?v=0.6.1';
-import { backgroundFor, editBackground, adjustBackground, forgetImage } from './background-settings.js?v=0.6.1';
+import { createImageLibrary } from './image-library.js?v=0.6.2';
+import { backgroundFor, selectBackground, adjustBackground, forgetImage } from './background-settings.js?v=0.6.2';
 
 export function initGalleryPanel(section, { settings, context, character, save, onChange, storage }) {
   const doc = section.ownerDocument;
@@ -7,8 +7,7 @@ export function initGalleryPanel(section, { settings, context, character, save, 
   let alive = true, target = '', imageId = '', imageUrl = '', request = 0, frame = 0, busy = false;
   let gallerySignature = '', targetSignature = '', lastCharacter;
   const mode = () => settings().night ? 'night' : 'day';
-  const cfg = () => backgroundFor(settings(), mode(), target);
-  const editable = () => editBackground(settings(), mode(), target);
+  const cfg = () => backgroundFor(settings(), mode(), target, character()?.key);
   const range = (name, label, min, max) => '<label class="mist-control"><span>' + label +
     '</span><input type="range" name="' + name + '" min="' + min + '" max="' + max + '" step=".1"></label>';
   section.innerHTML = '<strong class="mist-background-title">正文背景</strong>' +
@@ -24,7 +23,7 @@ export function initGalleryPanel(section, { settings, context, character, save, 
     range('backgroundX', '左右', 0, 100) + range('backgroundY', '上下', 0, 100) +
     range('backgroundScale', '比例', 25, 300) + range('backgroundBlur', '模糊', 0, 24) +
     range('backgroundShade', '遮罩', 0, 90) +
-    '<small class="mist-shade-note"></small></div>';
+    '<small class="mist-shade-note"></small><small>每张图片分别记忆调节值，切换时自动恢复；日夜分开保存。</small></div>';
   const status = section.querySelector('.mist-library-status');
   function notify(full = true, commit = true) {
     if (!alive) return;
@@ -95,7 +94,7 @@ export function initGalleryPanel(section, { settings, context, character, save, 
       .some(modes => ['character','upload'].includes(modes[mode()]?.source));
     section.querySelector('.mist-image-adjustments').hidden = !boundImage && !['character','upload'].includes(current.source);
     section.querySelector('.mist-shade-note').textContent = night ? '遮罩越高，背景越暗。' : '遮罩越高，米白覆盖越多，文字更清楚。';
-    section.querySelector('.mist-image-delete').disabled = busy || !current.imageId || !library.list().some(e => e.id === current.imageId);
+    section.querySelector('.mist-image-delete').disabled = busy || current.source !== 'upload' || !current.imageId || !library.list().some(e => e.id === current.imageId);
     section.querySelector('.mist-background-unbind').disabled = busy || !target || !settings().characterBackgrounds?.[target]?.[mode()];
     renderGallery(current);
   }
@@ -110,7 +109,7 @@ export function initGalleryPanel(section, { settings, context, character, save, 
   section.addEventListener('input', event => {
     event.stopPropagation();
     if (busy || !keys[event.target.name]) return;
-    adjustBackground(settings(), mode(), target, keys[event.target.name], Number(event.target.value));
+    adjustBackground(settings(), mode(), target, keys[event.target.name], Number(event.target.value), character()?.key);
     live();
   });
   section.addEventListener('change', async event => {
@@ -122,13 +121,13 @@ export function initGalleryPanel(section, { settings, context, character, save, 
       notify(false); return;
     }
     if (el.name === 'backgroundTarget') { target = el.value; sync(); onChange(true); return; }
-    if (el.name === 'backgroundSource') editable().source = el.value;
+    if (el.name === 'backgroundSource') selectBackground(settings(), mode(), target, { source: el.value }, character()?.key);
     else if (el.name === 'backgroundFit') {
-      adjustBackground(settings(), mode(), target, 'fit', el.value);
-      adjustBackground(settings(), mode(), target, 'scale', 100);
+      adjustBackground(settings(), mode(), target, 'fit', el.value, character()?.key);
+      adjustBackground(settings(), mode(), target, 'scale', 100, character()?.key);
     }
     else if (el.name === 'galleryFiles') {
-      const files = [...el.files || []], s = settings(), selectedMode = mode(), selectedTarget = target;
+      const files = [...el.files || []], s = settings(), selectedMode = mode(), selectedTarget = target, selectedAvatar = character()?.key;
       if (!files.length) return;
       busy = true; status.textContent = '正在保存图片…'; sync();
       try {
@@ -138,8 +137,7 @@ export function initGalleryPanel(section, { settings, context, character, save, 
           last = await library.add(await fileData(file), file.name);
         }
         if (alive && settings() === s && last) {
-          const selected = editBackground(s, selectedMode, selectedTarget);
-          selected.source = 'upload'; selected.imageId = last.id;
+          selectBackground(s, selectedMode, selectedTarget, { source: 'upload', imageId: last.id }, selectedAvatar);
         }
         if (alive) status.textContent = '已存入本地图库。';
       } catch (error) { if (alive) status.textContent = error.message || '保存失败，请检查本地存储空间。'; }
@@ -154,7 +152,7 @@ export function initGalleryPanel(section, { settings, context, character, save, 
     event.stopPropagation();
     if (busy) return;
     if (button.dataset.imageId) {
-      editable().source = 'upload'; editable().imageId = button.dataset.imageId; notify();
+      selectBackground(settings(), mode(), target, { source: 'upload', imageId: button.dataset.imageId }, character()?.key); notify();
     } else if (button.classList.contains('mist-background-unbind')) {
       if (target && settings().characterBackgrounds?.[target]) {
         delete settings().characterBackgrounds[target][mode()]; notify();

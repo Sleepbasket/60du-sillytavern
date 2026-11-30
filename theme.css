@@ -5508,6 +5508,19 @@ body.mist-ui-ready.mist-night #mist-shortcuts #mist-panel header button.mist-ico
 #mist-shortcuts #mist-panel .mist-about { font-size: 12px; line-height: 1.65; }
 #mist-shortcuts #mist-panel .mist-about ul { padding-left: 16px; margin: 6px 0 12px; }
 #mist-shortcuts #mist-panel .mist-about p { margin: 7px 0; }
+#mist-shortcuts #mist-panel .mist-log { margin: 10px 0; padding: 0; border: 0; background: transparent; }
+#mist-shortcuts #mist-panel .mist-log > summary {
+  display: flex; align-items: center; gap: 7px; padding: 4px 0;
+  list-style: none; cursor: pointer; font: inherit; font-weight: 600;
+  color: inherit; background: transparent !important; border: 0; box-shadow: none;
+}
+#mist-shortcuts #mist-panel .mist-log > summary::-webkit-details-marker { display: none; }
+#mist-shortcuts #mist-panel .mist-log > summary::before {
+  content: ''; flex: 0 0 5px; width: 5px; height: 5px;
+  border-right: 1px solid currentColor; border-bottom: 1px solid currentColor;
+  transform: rotate(-45deg); opacity: .7;
+}
+#mist-shortcuts #mist-panel .mist-log[open] > summary::before { transform: rotate(45deg); }
 #mist-shortcuts #mist-panel .mist-number-unit {
   flex: 1 1 auto; display: flex; align-items: center; justify-content: flex-end; gap: 7px;
 }
@@ -5561,4 +5574,33 @@ body.mist-ui-ready #chat .mist-tea-archive-status {
 body.mist-ui-ready #chat .mist-tea-archive-status button {
   margin-left: 8px; padding: 2px 6px; border: 0; background: transparent;
   color: inherit; font: inherit; text-decoration: underline;
+}
+/* ===== 24. MOBILE NATIVE DRAWER CLOSE ===== */
+.mist-native-drawer-heading { display: none; }
+@media (max-width: 768px), (max-height: 600px) and (hover: none) and (pointer: coarse) {
+  body.mist-ui-ready .drawer-content > .mist-native-drawer-heading {
+    position: sticky; top: -5px; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    flex: 0 0 auto; height: 32px; min-height: 32px; box-sizing: border-box;
+    margin: -5px 0 4px; padding: 0 2px;
+    background: var(--mist-bg, #F8F7F1) !important;
+    color: var(--mist-ink, #38352F) !important; border: 0; box-shadow: none;
+    font-size: 13px; line-height: 1.4;
+  }
+  body.mist-ui-ready .drawer-content > .mist-native-drawer-heading > span {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font: inherit; color: inherit !important;
+  }
+  body.mist-ui-ready .drawer-content .mist-native-drawer-close,
+  body.mist-ui-ready .drawer-content .mist-native-drawer-close:is(:hover, :focus, :active) {
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 28px;
+    width: 28px; height: 28px; min-height: 28px; margin: 0; padding: 0;
+    background: transparent !important; color: var(--mist-ink, #38352F) !important;
+    -webkit-text-fill-color: currentColor !important;
+    border: 0 !important; border-radius: 0; box-shadow: none !important;
+    text-shadow: none !important; filter: none !important;
+    font: 22px/1 system-ui, sans-serif !important; cursor: pointer;
+  }
+  /* Preserve the preset help link below the new fixed heading. */
+  body.mist-ui-ready #left-nav-panel:has(> .mist-native-drawer-heading) > .topRightInset { top: 42px; }
 }

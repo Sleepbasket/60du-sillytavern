@@ -8,6 +8,7 @@ export function initTopbar(getCharacter, onCharacter) {
   bar.__mistInstance = state;
   $('#mist-pacman, #mist-reveal').remove();
   $bar.find('.mist-line-icon').remove();
+  $bar.find('.mist-native-drawer-heading').remove();
   $bar.removeClass('mist-collapsed mist-eating mist-opening');
   $body.removeClass('mist-collapsed mist-character-open');
   const paths = {
@@ -51,9 +52,29 @@ export function initTopbar(getCharacter, onCharacter) {
   $bar.append($pac, $reveal);
   $body.addClass('mist-ui-ready');
   const drawers = [...bar.querySelectorAll(':scope > .drawer')];
+  const closeBars = [];
+  const drawerNames = { 'ai-config-button': '预设', 'sys-settings-button': 'API', 'WI-SP-button': '世界书',
+    'advanced-formatting-button': '格式', 'user-settings-button': '用户设置', 'backgrounds-button': '背景设置',
+    'extensions-settings-button': '扩展', 'persona-management-button': '用户设定管理', 'rightNavHolder': '角色管理' };
   drawers.forEach((drawer, index) => {
     drawer.style.setProperty('--mist-delay', `${(drawers.length - index - 1) * 45}ms`);
     drawer.style.setProperty('--mist-open-delay', `${index * 18}ms`);
+    const content = drawer.querySelector(':scope > .drawer-content');
+    const toggle = drawer.querySelector(':scope > .drawer-toggle');
+    if (!content || !toggle) return;
+    const heading = document.createElement('div');
+    heading.className = 'mist-native-drawer-heading';
+    const label = document.createElement('span');
+    label.textContent = drawerNames[drawer.id] || '面板';
+    const close = document.createElement('button');
+    close.type = 'button'; close.className = 'mist-native-drawer-close'; close.textContent = '×';
+    close.setAttribute('aria-label', '关闭' + label.textContent); close.title = '关闭' + label.textContent;
+    close.addEventListener('click', event => {
+      event.preventDefault(); event.stopPropagation();
+      // Use the host toggle so pinned state, icons and drawer state stay in sync.
+      if (state.active && content.classList.contains('openDrawer')) toggle.click();
+    });
+    heading.append(label, close); content.prepend(heading); closeBars.push(heading);
   });
   async function updateCharacter() {
     if (!state.active) return;
@@ -115,6 +136,7 @@ export function initTopbar(getCharacter, onCharacter) {
     $photo.off('.mist');
     $('#mist-pacman, #mist-reveal').remove();
     $bar.find('.mist-line-icon').remove();
+    closeBars.forEach(heading => heading.remove());
     $bar.removeClass('mist-collapsed mist-eating mist-opening');
     $body.removeClass('mist-ui-ready mist-collapsed mist-character-open');
     drawers.forEach(drawer => { drawer.style.removeProperty('--mist-delay'); drawer.style.removeProperty('--mist-open-delay'); });
