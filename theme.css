@@ -5612,14 +5612,7 @@ body.mist-ui-ready #chat .mist-tea-archive-status button {
 }
 
 /* ===== 25. READING ALIGNMENT AND TEA REASONING ===== */
-/* Keep the right inset; mirror it on the left, including a classic scrollbar.
-   Only letter pages change. Welcome cards and settings keep their own layout. */
-body.mist-ui-ready.mist-equal-margins #chat:has(> .mes.mist-letter) {
-  padding-left: var(--mist-equal-chat-left, 0px) !important;
-}
-body.mist-ui-ready.mist-equal-margins #chat > .mes.mist-letter > .mes_block {
-  padding-left: var(--mist-letter-inline-inset) !important;
-}
+/* 0.6.6 hotfix: justify text without changing chat or message padding. */
 body.mist-ui-ready.mist-equal-margins #chat > .mes.mist-letter .mes_text > p:not([align]):not([style*="text-align"]) {
   text-align: justify !important;
   text-align-last: start !important;
