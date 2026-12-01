@@ -2,12 +2,12 @@ import { initTopbar } from './topbar.js?v=0.6.6';
 import { initLetter, registerLetterChatSurface } from './letter.js?v=0.7.1';
 import { initTeaHome } from './tea-home.js?v=0.7.1';
 import { initReception } from './reception.js';
-import { initHostTheme, initBrowserTheme } from './host-theme.js?v=0.7.1';
+import { initHostTheme, initBrowserTheme } from './host-theme.js?v=0.7.2';
 import { initReading } from './reading.js?v=0.7.1';
 import { initBackground } from './background.js?v=0.6.6';
 import { migrateBackgrounds, backgroundFor } from './background-settings.js?v=0.6.6';
 import { initGalleryPanel } from './gallery-panel.js?v=0.6.6';
-import { VERSION, initRelease } from './releases.js?v=0.7.1';
+import { VERSION, initRelease } from './releases.js?v=0.7.2';
 import { initRedbird } from './redbird.js?v=0.7.1';
 
 const KEY = 'manbei_shoutie';
@@ -319,7 +319,7 @@ function begin() {
   readingMedia.addEventListener?.('change', onReadingViewportChange);
   const link = document.createElement('link');
   link.id = 'mist-theme-link'; link.rel = 'stylesheet';
-  link.href = new URL('./theme.css?v=0.7.0', import.meta.url).href;
+  link.href = new URL('./theme.css?v=0.7.2', import.meta.url).href;
   document.head.append(link);
   const canvas = document.createElement('div');
   canvas.id = 'mist-chat-canvas';

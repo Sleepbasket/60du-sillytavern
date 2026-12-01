@@ -2,11 +2,42 @@
 // native theme name remains untouched; only the visible selector has an extra
 // option for the extension's CSS and JavaScript theme.
 // Browser app chrome reads this metadata instead of the page's CSS variables.
-export function initBrowserTheme() {
+export function initBrowserTheme({ loadBackdrop = () => import('/scripts/window-backdrop.js') } = {}) {
   const saved = new Map();
   const ownWrites = new Map();
   let color = '';
   let alive = true;
+  let nativeFrame = 0, nativeModule;
+  const background = document.getElementById('bg1');
+  // This marker is installed by the newer native window-layout service. Old
+  // TauriTavern and ordinary browsers never probe a missing host module.
+  const hasNativeBackdrop = () => document.getElementById('bg1')?.classList.contains('tt-window-background');
+  async function publishNative(restoring = false) {
+    if (!hasNativeBackdrop()) return;
+    nativeModule ||= Promise.resolve().then(loadBackdrop).catch(() => null);
+    const module = await nativeModule;
+    if ((!alive && !restoring) || !module?.applyWindowBackdrop) return;
+    // Read current DOM colors after styles take effect, also on disable. Never
+    // send a saved color: a later native theme may already own the appearance.
+    requestAnimationFrame(() => {
+      if ((alive || restoring) && hasNativeBackdrop()) module.applyWindowBackdrop();
+    });
+  }
+  function scheduleNative() {
+    if (!alive || !color || nativeFrame || !hasNativeBackdrop()) return;
+    nativeFrame = requestAnimationFrame(() => {
+      nativeFrame = 0;
+      const sheet = document.getElementById('mist-theme-link');
+      if (sheet && !sheet.sheet) return; // load listener will publish once ready
+      void publishNative();
+    });
+  }
+  function onSheetLoad(event) {
+    if (event.target?.id === 'mist-theme-link') scheduleNative();
+  }
+  const nativeObserver = new MutationObserver(scheduleNative);
+  if (background) nativeObserver.observe(background, { attributes: true, attributeFilter: ['class'] });
+  document.head.addEventListener('load', onSheetLoad, true);
   function sync() {
     if (!alive || !color) return;
     let tags = [...document.head.querySelectorAll('meta[name="theme-color"]')];
@@ -34,9 +65,17 @@ export function initBrowserTheme() {
   });
   observer.observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ['name', 'content'] });
   return {
-    update(night) { color = night ? '#242522' : '#F8F7F1'; sync(); },
+    update(night) {
+      const next = night ? '#242522' : '#F8F7F1';
+      const changed = next !== color;
+      color = next; sync();
+      if (changed) scheduleNative();
+    },
     cleanup() {
       alive = false;
+      if (nativeFrame) cancelAnimationFrame(nativeFrame);
+      nativeObserver.disconnect();
+      document.head.removeEventListener('load', onSheetLoad, true);
       // A jQuery-only native switch can update the chrome before our handler
       // runs. Preserve that pending native write, even if its color matches ours.
       const pending = new Map();
@@ -51,6 +90,7 @@ export function initBrowserTheme() {
       }
       saved.clear();
       ownWrites.clear();
+      void publishNative(true);
     }
   };
 }

@@ -5714,6 +5714,7 @@ body.mist-ui-ready #chat > .mes .reasoning_edit_textarea {
 }
 
 /* ===== 26. REDBIRD THREE-COLUMN COMPATIBILITY ===== */
+body.mist-ui-ready.rbt-tt-cover { background-color: var(--mist-bg) !important; }
 /* Descendant variables let the toolbox follow 60度 without changing its saved
    palette, stylesheet or component tree. Code/JSON retain their own mono font. */
 body.mist-ui-ready {
@@ -5744,13 +5745,19 @@ body.mist-ui-ready :is(.rbt-btn-primary, .rbt-btn-primary:hover) {
   border-color: transparent !important;
 }
 body.mist-ui-ready.rbt-shell.mist-redbird {
+  /* 2.2 exposes web insets; 2.4 already shrinks the native content viewport.
+     Missing legacy variables mean zero, so safe areas are consumed once. */
+  --mist-shell-top: max(0px, var(--tt-inset-top, 0px));
+  --mist-shell-bottom: max(0px, var(--tt-inset-bottom, 0px));
+  --mist-shell-header-bottom: calc(var(--mist-shell-top) + var(--mist-nav-height));
+  --mist-shell-content-height: calc(100dvh - var(--mist-shell-header-bottom) - var(--mist-shell-bottom));
   --rbt-nav-h: var(--mist-nav-height);
   --topBarBlockSize: var(--rbt-nav-h);
 }
 body.mist-ui-ready.rbt-shell.mist-redbird #top-bar:not(#rbt-a):not(#rbt-b),
 body.mist-ui-ready.rbt-shell.mist-redbird #top-settings-holder {
   position: fixed !important;
-  top: 0 !important;
+  top: var(--mist-shell-top) !important;
   left: var(--rbt-L, 0px) !important;
   right: auto !important;
   width: var(--rbt-chat-w, 100dvw) !important;
@@ -5777,7 +5784,14 @@ body.mist-ui-ready.rbt-shell.mist-redbird #top-settings-holder > .drawer {
   pointer-events: none !important;
 }
 body.mist-ui-ready.rbt-shell.mist-redbird #top-settings-holder .drawer-content.openDrawer { pointer-events: auto !important; }
-body.mist-ui-ready.rbt-shell.mist-redbird .mist-native-drawer-heading { display: none !important; }
+/* Retain our close heading until RedBird has installed its own close control. */
+body.mist-ui-ready.rbt-shell.mist-redbird .drawer-content:has(> .rbt-sheet-head) > .mist-native-drawer-heading { display: none !important; }
+body.mist-ui-ready.rbt-shell.mist-redbird #sheld {
+  top: var(--mist-shell-header-bottom) !important;
+  height: var(--mist-shell-content-height) !important;
+  min-height: var(--mist-shell-content-height) !important;
+  max-height: var(--mist-shell-content-height) !important;
+}
 body.mist-ui-ready.rbt-shell.mist-redbird #mist-chat-canvas {
   left: var(--rbt-L, 0px) !important;
   right: auto !important;
@@ -5795,7 +5809,7 @@ body.mist-ui-ready.rbt-shell.mist-redbird .rbt-left-head {
 #mist-rbt-island[hidden] { display: none !important; }
 body.mist-ui-ready.rbt-shell.mist-redbird #mist-rbt-island {
   position: fixed;
-  top: calc((var(--mist-nav-height) - 28px) / 2);
+  top: calc(var(--mist-shell-top) + (var(--mist-nav-height) - 28px) / 2);
   right: calc(var(--rbt-R, 0px) + 6px);
   left: auto;
   z-index: 3006;
@@ -5836,15 +5850,16 @@ body.mist-ui-ready.rbt-shell.mist-redbird.mist-rbt-island-open .rbt-nav {
   justify-content: space-between;
   gap: 10px;
   position: fixed;
-  top: calc(var(--mist-nav-height) + 5px);
+  top: calc(var(--mist-shell-header-bottom) + 5px);
   left: calc(var(--rbt-L, 0px) + var(--rbt-chat-w, 100dvw) / 2);
   transform: translateX(-50%);
   right: auto;
-  z-index: 43;
+  /* Above native drawers (3005), below RedBird modal scrims (3150+). */
+  z-index: 3006;
   width: min(640px, calc(var(--rbt-chat-w, 100dvw) - 16px));
   height: auto;
   min-height: 40px;
-  max-height: var(--mist-rbt-max-height, calc(100dvh - var(--mist-nav-height) - 18px));
+  max-height: min(var(--mist-rbt-max-height, 100dvh), calc(var(--mist-shell-content-height) - 18px));
   padding: 12px;
   overflow: auto;
   overscroll-behavior: contain;
@@ -5867,8 +5882,8 @@ body.mist-ui-ready.rbt-shell.mist-redbird .rbt-nav :is(.rbt-gbtn, .rbt-icon-btn,
 }
 @media (max-width: 1000px) {
   body.mist-ui-ready.rbt-shell.mist-redbird .rbt-left {
-    top: var(--mist-nav-height);
-    height: calc(100dvh - var(--mist-nav-height));
+    top: var(--mist-shell-header-bottom);
+    height: var(--mist-shell-content-height);
   }
 }
 
@@ -5888,11 +5903,28 @@ body.mist-ui-ready.rbt-shell.mist-redbird .rbt-nav-phone .rbt-nav-title {
   min-width: 0;
 }
 @media (max-width: 1000px) {
-  /* RedBird's mobile dock is full width. Leave its title and close button
-     below the retained topbar, where neither header can intercept the other. */
-  body.mist-ui-ready.rbt-shell.mist-redbird .rbt-dock {
-    top: var(--mist-nav-height);
-    height: calc(100dvh - var(--mist-nav-height));
-    max-height: calc(100dvh - var(--mist-nav-height));
+  /* All phone sheets share the toolbar's lower edge. Native drawer IDs are
+     also used by RedBird's geometry rules; match that specificity explicitly. */
+  body.mist-ui-ready.rbt-shell.mist-redbird #top-settings-holder > .drawer > :is(
+    #left-nav-panel, #PersonaManagement, #rm_extensions_block, #right-nav-panel,
+    #WorldInfo, #rm_api_block, #user-settings-block, #Backgrounds,
+    #AdvancedFormatting, .rbt-ext-drawer
+  ) {
+    position: fixed !important;
+    top: var(--mist-shell-header-bottom) !important;
+    bottom: auto !important;
+    left: 0 !important;
+    right: auto !important;
+    transform: none !important;
+    width: 100dvw !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: var(--mist-shell-content-height) !important;
+    max-height: var(--mist-shell-content-height) !important;
+  }
+  body.mist-ui-ready.rbt-shell.mist-redbird :is(.rbt-dock, .rbt-sheet) {
+    top: var(--mist-shell-header-bottom);
+    height: var(--mist-shell-content-height);
+    max-height: var(--mist-shell-content-height);
   }
 }
