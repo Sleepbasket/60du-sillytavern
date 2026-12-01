@@ -2,6 +2,7 @@
 // folded into an island; nothing is cloned, reparented or reimplemented.
 export function initRedbird() {
   const body = document.body;
+  const cleanupNavigation = initRedbirdNavigation();
   let navOriginal = null;
   let alive = true, queued = false, nav = null, shellRoot = null;
   let seenLookControl = null;
@@ -105,6 +106,7 @@ export function initRedbird() {
   window.visualViewport?.addEventListener('resize', fit, { passive: true });
   sync();
   return ({ restoreLook = false } = {}) => {
+    cleanupNavigation();
     alive = false; observer.disconnect(); navObserver.disconnect(); settingsObserver.disconnect();
     document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape);
     window.removeEventListener('resize', fit); window.visualViewport?.removeEventListener('resize', fit);
@@ -123,5 +125,99 @@ export function initRedbird() {
     // A native theme switch intentionally leaves RedBird's look off, so that
     // the newly chosen appearance can take over. A reload keeps this memory.
     if (restoreOriginalLook) rememberLook(false);
+  };
+}
+
+// RedBird normally hides the native toolbar and pins its sheets for the
+// duration of outside presses. With our toolbar restored, retire the previous
+// sheet BEFORE that document-level guard runs. Native toggles still own icons,
+// close hooks and pin preferences; no foreign listeners or DOM are replaced.
+function initRedbirdNavigation() {
+  const bar = document.getElementById('top-settings-holder');
+  if (!bar) return () => {};
+  let closing = false;
+  let pinsAtPress = null, pressTime = -Infinity;
+  const protectedSurface = [
+    'dialog[open]', '.popup', '#dialogue_popup', '#shadow_popup', '#world_popup',
+    '.ui-widget', '.select2-container', '.select2-dropdown', '.select2-results',
+    '#toast-container', '.rbt-asheet-wrap', '.rbt-sheet', '.rbt-float-menu',
+    '.rbt-menu', '.rbt-menu-portal', '.rbt-more-menu', '.rbt-imp',
+    '#theme-manager-panel', '#tm-overlay', '.tm-overlay'
+  ].join(',');
+  function active() {
+    const c = document.body.classList;
+    return c.contains('mist-ui-ready') && c.contains('mist-redbird') && c.contains('rbt-shell');
+  }
+  function contentFor(toggle) {
+    const drawer = toggle?.parentElement;
+    return drawer?.parentElement === bar ? drawer.querySelector(':scope > .drawer-content') : null;
+  }
+  function destination(target) {
+    const toggle = target.closest('.drawer-toggle');
+    if (contentFor(toggle)) return contentFor(toggle);
+    const opener = target.closest('.drawer-opener[data-target]');
+    const drawer = opener && document.getElementById(opener.dataset.target);
+    if (drawer?.parentElement === bar) return drawer.querySelector(':scope > .drawer-content');
+    // Our quick entries use the same native toggles, including per-user targets.
+    const shortcut = target.closest('#mist-shortcuts [data-shortcut]');
+    if (shortcut) {
+      const holder = document.getElementById(shortcut.dataset.mistDrawerTarget);
+      if (holder?.parentElement === bar) return holder.querySelector(':scope > .drawer-content');
+    }
+    return null;
+  }
+  function closeOthers(except, newlyOpened = false) {
+    closing = true;
+    try {
+      for (const drawer of bar.children) {
+        const content = drawer.querySelector?.(':scope > .drawer-content');
+        if (!content || content === except || !content.classList.contains('openDrawer')) continue;
+        // A native page can also be opened by a jQuery-only RedBird menu action.
+        // Its brief guard pins are not a user's stored pin preference.
+        const transientPin = newlyOpened && pinsAtPress && performance.now() - pressTime < 1000 && !pinsAtPress.has(content);
+        if (content.classList.contains('pinnedOpen') && !transientPin) continue;
+        drawer.querySelector(':scope > .drawer-toggle')?.click();
+      }
+      const dock = document.querySelector('.rbt-dock');
+      if (dock && getComputedStyle(dock).display !== 'none') dock.querySelector('.rbt-titlebar-x')?.click();
+    } finally { closing = false; }
+  }
+  function press(event) {
+    if (closing || !active() || (event.type === 'mousedown' && event.button !== 0)) return;
+    const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+    if (!target) return;
+    pinsAtPress = target.closest('.openDrawer') ? null : new WeakSet(bar.querySelectorAll('.drawer-content.pinnedOpen'));
+    pressTime = performance.now();
+    if (target.closest(protectedSurface)) return;
+    const next = destination(target);
+    if (!next && target.closest('.drawer-content.openDrawer, .rbt-dock, #mist-panel')) return;
+    closeOthers(next);
+  }
+  function keyboardOrProgrammaticClick(event) {
+    if (closing || !active() || !(event.target instanceof Element)) return;
+    const next = destination(event.target);
+    if (next) closeOthers(next);
+  }
+  // window capture precedes RedBird's document capture and the native html
+  // outside-dismiss handler on both mouse and touch compatibility sequences.
+  window.addEventListener('mousedown', press, { capture: true, passive: true });
+  window.addEventListener('touchstart', press, { capture: true, passive: true });
+  window.addEventListener('click', keyboardOrProgrammaticClick, true);
+  const observer = new MutationObserver(records => {
+    if (closing || !active()) return;
+    let opened = null;
+    for (const record of records) {
+      const content = record.target;
+      if (content.parentElement?.parentElement !== bar || !content.classList.contains('drawer-content')) continue;
+      if (!/(^|\s)openDrawer(\s|$)/.test(record.oldValue || '') && content.classList.contains('openDrawer')) opened = content;
+    }
+    if (opened) closeOthers(opened, true);
+  });
+  observer.observe(bar, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+  return () => {
+    observer.disconnect(); pinsAtPress = null;
+    window.removeEventListener('mousedown', press, true);
+    window.removeEventListener('touchstart', press, true);
+    window.removeEventListener('click', keyboardOrProgrammaticClick, true);
   };
 }

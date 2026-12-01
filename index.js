@@ -7,8 +7,8 @@ import { initReading } from './reading.js?v=0.7.1';
 import { initBackground } from './background.js?v=0.6.6';
 import { migrateBackgrounds, backgroundFor } from './background-settings.js?v=0.6.6';
 import { initGalleryPanel } from './gallery-panel.js?v=0.6.6';
-import { VERSION, initRelease } from './releases.js?v=0.7.2';
-import { initRedbird } from './redbird.js?v=0.7.1';
+import { VERSION, initRelease } from './releases.js?v=0.7.3';
+import { initRedbird } from './redbird.js?v=0.7.3';
 
 const KEY = 'manbei_shoutie';
 const DEFAULT = Object.freeze({
@@ -125,6 +125,7 @@ function apply({ syncPanel = true } = {}) {
   if (!syncPanel) return;
   document.querySelectorAll('#mist-shortcuts [data-shortcut]').forEach((button, index) => {
     const item = TARGETS[s.shortcuts[index]] || TARGETS.preset;
+    button.dataset.mistDrawerTarget = item[1];
     button.title = item[0];
     button.setAttribute('aria-label', item[0]);
   });
