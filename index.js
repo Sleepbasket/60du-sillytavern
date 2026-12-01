@@ -1,13 +1,14 @@
 import { initTopbar } from './topbar.js?v=0.6.6';
-import { initLetter, registerLetterChatSurface } from './letter.js';
-import { initTeaHome } from './tea-home.js?v=0.6.6';
+import { initLetter, registerLetterChatSurface } from './letter.js?v=0.7.1';
+import { initTeaHome } from './tea-home.js?v=0.7.1';
 import { initReception } from './reception.js';
-import { initHostTheme, initBrowserTheme } from './host-theme.js?v=0.6.6';
-import { initReading } from './reading.js?v=0.6.6';
+import { initHostTheme, initBrowserTheme } from './host-theme.js?v=0.7.1';
+import { initReading } from './reading.js?v=0.7.1';
 import { initBackground } from './background.js?v=0.6.6';
 import { migrateBackgrounds, backgroundFor } from './background-settings.js?v=0.6.6';
 import { initGalleryPanel } from './gallery-panel.js?v=0.6.6';
-import { VERSION, initRelease } from './releases.js?v=0.6.6';
+import { VERSION, initRelease } from './releases.js?v=0.7.1';
+import { initRedbird } from './redbird.js?v=0.7.1';
 
 const KEY = 'manbei_shoutie';
 const DEFAULT = Object.freeze({
@@ -34,6 +35,7 @@ let cleanupLetter = () => {};
 let cleanupTeaHome = () => {};
 let cleanupReception = () => {};
 let cleanupThemeBridge = null;
+let cleanupRedbird = () => {};
 let reading = null;
 let browserTheme = null;
 let backgroundView = null;
@@ -103,7 +105,6 @@ function apply({ syncPanel = true } = {}) {
   body.classList.toggle('mist-equal-margins', !!s.equalMargins);
   browserTheme?.update(!!s.night);
   reading?.setEnabled(!!s.indent);
-  reading?.setEqualMargins(!!s.equalMargins);
   reading?.setQuoteEnabled(!!s.quoteTint);
   const current = character();
   const focus = s.characters?.[current?.key] || s.focus;
@@ -318,7 +319,7 @@ function begin() {
   readingMedia.addEventListener?.('change', onReadingViewportChange);
   const link = document.createElement('link');
   link.id = 'mist-theme-link'; link.rel = 'stylesheet';
-  link.href = new URL('./theme.css?v=0.6.6', import.meta.url).href;
+  link.href = new URL('./theme.css?v=0.7.0', import.meta.url).href;
   document.head.append(link);
   const canvas = document.createElement('div');
   canvas.id = 'mist-chat-canvas';
@@ -334,6 +335,7 @@ function begin() {
   cleanupLetter = initLetter(letterEvents);
   reading = initReading();
   makePanel();
+  cleanupRedbird = initRedbird();
   window.addEventListener('resize', fitPanel, { passive: true });
   window.visualViewport?.addEventListener('resize', fitPanel, { passive: true });
   window.visualViewport?.addEventListener('scroll', fitPanel, { passive: true });
@@ -347,7 +349,7 @@ function begin() {
   if (eventSource && chatChanged) eventSource.on(chatChanged, listenChat);
   apply();
 }
-function stop() {
+function stop({ restoreRedbirdLook = false } = {}) {
   clearTimeout(startupTimer);
   if (!started) return;
   started = false;
@@ -361,7 +363,7 @@ function stop() {
   const { eventSource, event_types, eventTypes } = context() || {};
   const chatChanged = (event_types || eventTypes)?.CHAT_CHANGED;
   if (eventSource && chatChanged) eventSource.removeListener?.(chatChanged, listenChat);
-  cleanupLetter();
+  cleanupLetter(); cleanupLetter = () => {};
   reading?.cleanup();
   reading = null;
   browserTheme?.cleanup();
@@ -370,16 +372,18 @@ function stop() {
   releaseView?.cleanup(); releaseView = null;
   backgroundView?.cleanup();
   backgroundView = null;
-  cleanupReception();
-  cleanupTeaHome();
-  cleanupTopbar();
+  cleanupReception(); cleanupReception = () => {};
+  cleanupTeaHome(); cleanupTeaHome = () => {};
+  cleanupTopbar(); cleanupTopbar = () => {};
   barObserver?.disconnect();
+  barObserver = null; listenChat = null;
   document.removeEventListener('pointerdown', outsideClick);
   document.removeEventListener('keydown', escapeKey);
   document.getElementById('mist-shortcuts')?.remove();
   document.getElementById('mist-theme-link')?.remove();
   document.getElementById('mist-chat-canvas')?.remove();
   document.body.classList.remove('mist-night', 'mist-chat-image', 'mist-ui-ready', 'mist-quote-tint', 'mist-indent', 'mist-equal-margins', 'mist-paper-texture');
+  cleanupRedbird({ restoreLook: restoreRedbirdLook }); cleanupRedbird = () => {};
   for (const name of ['--mist-focus-x','--mist-focus-y','--mist-focus-scale','--mist-font-size','--mist-font-scale','--mist-line-height','--mist-blur','--mist-darkness','--mist-chat-image','--mist-bg-position-x','--mist-bg-position-y','--mist-bg-scale','--mist-image-overlay'])
     document.body.style.removeProperty(name);
 }
@@ -410,7 +414,7 @@ export function onEnable() { startBridge(true); }
 export function registerChatSurface() { registerLetterChatSurface(); }
 export function onDisable() {
   clearTimeout(bridgeTimer);
-  stop();
   cleanupThemeBridge?.();
   cleanupThemeBridge = null;
+  stop({ restoreRedbirdLook: true });
 }

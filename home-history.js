@@ -3,12 +3,21 @@
 export function createChatArchive({ doc, context, onChange,
   loadHost = async () => Promise.all([import('/script.js'), import('/scripts/group-chats.js')]) }) {
   let alive = true, controller, revision = 0, loading = false, error = false;
-  let records = [], rows = new Map(), pending = false;
+  let rows = new Map(), pending = false;
   const pinKey = 'manbei_shoutie_archive_pins';
   const ownRows = new WeakSet();
+  let pinSource = null, pinValues = {};
   const keyOf = row => JSON.stringify([row.dataset.avatar || '', row.dataset.group || '', row.dataset.file || '']);
   function pins() {
-    try { return JSON.parse(context()?.accountStorage?.getItem(pinKey) || '{}'); }
+    try {
+      const raw = context()?.accountStorage?.getItem(pinKey) || '{}';
+      if (raw !== pinSource) {
+        const value = JSON.parse(raw);
+        pinValues = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+        pinSource = raw;
+      }
+      return pinValues;
+    }
     catch { return {}; }
   }
   function pinned(row) {
@@ -22,10 +31,9 @@ export function createChatArchive({ doc, context, onChange,
     const n = Date.parse(value);
     return Number.isFinite(n) ? n : 0;
   }
-  function makeRow(data) {
-    const ctx = context();
-    const character = ctx?.characters?.find(c => c.avatar === data.avatar);
-    const group = ctx?.groups?.find(g => String(g.id) === String(data.group));
+  function makeRow(data, ctx, characters, groups) {
+    const character = characters.get(data.avatar);
+    const group = groups.get(String(data.group));
     if (!character && !group) return null;
     const row = doc.createElement('div');
     row.className = 'recentChat';
@@ -68,9 +76,17 @@ export function createChatArchive({ doc, context, onChange,
       const data = await response.json();
       if (!Array.isArray(data)) throw new Error('聊天记录格式不兼容');
       if (!alive || token !== revision) return;
-      records = data.filter(c => c && typeof c.file_name === 'string');
+      // Resolve each avatar/group once, instead of scanning the complete card
+      // list again for every chat file. Keep the existing first-match behavior.
+      const ctx = context(), characters = new Map(), groups = new Map();
+      for (const item of ctx?.characters || []) if (typeof item?.avatar === 'string' && !characters.has(item.avatar)) characters.set(item.avatar, item);
+      for (const item of ctx?.groups || []) if (item?.id != null && !groups.has(String(item.id))) groups.set(String(item.id), item);
       rows = new Map();
-      for (const record of records) { const row = makeRow(record); if (row) rows.set(keyOf(row), row); }
+      for (const record of data) {
+        if (!record || typeof record.file_name !== 'string') continue;
+        const row = makeRow(record, ctx, characters, groups);
+        if (row) rows.set(keyOf(row), row);
+      }
     } catch (cause) {
       if (alive && token === revision) {
         error = true; console.warn('[60度] 全部聊天记录暂未读取成功', cause);
@@ -89,7 +105,7 @@ export function createChatArchive({ doc, context, onChange,
     const ctx = context(), avatar = row.dataset.avatar, groupId = row.dataset.group, file = row.dataset.file;
     const characterId = ctx?.characters?.findIndex(c => c.avatar === avatar);
     if (action === 'pin') {
-      const value = pins(), key = keyOf(row);
+      const value = { ...pins() }, key = keyOf(row);
       const nativePinned = row.querySelector('.pinChat')?.classList.contains('active') || row.classList.contains('pinned');
       value[key] = !(pinned(row) ?? nativePinned);
       try {
@@ -147,6 +163,6 @@ export function createChatArchive({ doc, context, onChange,
     status: () => loading ? '正在读取全部聊天记录…' : error
       ? '完整记录暂未读取成功，当前显示已读取的记录。' : '',
     hasError: () => error,
-    cleanup() { alive = false; revision++; controller?.abort(); rows.clear(); records = []; }
+    cleanup() { alive = false; revision++; controller?.abort(); rows.clear(); pinSource = null; pinValues = {}; }
   };
 }

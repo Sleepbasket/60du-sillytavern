@@ -2,7 +2,7 @@
 // folded into an island; nothing is cloned, reparented or reimplemented.
 export function initRedbird() {
   const body = document.body;
-  const navIds = new Map();
+  let navOriginal = null;
   let alive = true, queued = false, nav = null, shellRoot = null;
   let seenLookControl = null;
   const context = () => globalThis.SillyTavern?.getContext?.();
@@ -39,7 +39,8 @@ export function initRedbird() {
   }
   function syncLook() {
     const checkbox = document.getElementById('rbt_look_switch');
-    if (!checkbox || checkbox === seenLookControl) return;
+    if (!checkbox) { seenLookControl = null; return; }
+    if (checkbox === seenLookControl) return;
     seenLookControl = checkbox;
     if (checkbox.checked) {
       // Choosing 60度 owns the appearance. Use RedBird's native setting handler,
@@ -48,6 +49,13 @@ export function initRedbird() {
       checkbox.checked = false;
       checkbox.dispatchEvent(new Event('change', { bubbles: true }));
     }
+  }
+  function restoreNav() {
+    if (!nav || !navOriginal) return;
+    if (navOriginal.id == null) nav.removeAttribute('id'); else nav.id = navOriginal.id;
+    if (navOriginal.height) nav.style.setProperty('--mist-rbt-max-height', navOriginal.height, navOriginal.priority);
+    else nav.style.removeProperty('--mist-rbt-max-height');
+    navOriginal = null;
   }
   function sync() {
     if (!alive) return;
@@ -59,9 +67,9 @@ export function initRedbird() {
     }
     const next = body.classList.contains('rbt-shell') ? shellRoot?.querySelector('.rbt-nav') : null;
     if (next !== nav) {
-      setOpen(false); nav = next || null;
+      setOpen(false); restoreNav(); nav = next || null;
       if (nav) {
-        if (!navIds.has(nav)) navIds.set(nav, { id: nav.getAttribute('id'), height: nav.style.getPropertyValue('--mist-rbt-max-height'), priority: nav.style.getPropertyPriority('--mist-rbt-max-height') });
+        navOriginal = { id: nav.getAttribute('id'), height: nav.style.getPropertyValue('--mist-rbt-max-height'), priority: nav.style.getPropertyPriority('--mist-rbt-max-height') };
         if (!nav.id) nav.id = 'mist-rbt-native-nav';
         button.setAttribute('aria-controls', nav.id);
       } else button.removeAttribute('aria-controls');
@@ -101,12 +109,7 @@ export function initRedbird() {
     document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape);
     window.removeEventListener('resize', fit); window.visualViewport?.removeEventListener('resize', fit);
     bodyClass('mist-rbt-island-open', false); bodyClass('mist-redbird', false); island.remove();
-    for (const [element, original] of navIds) {
-      if (original.id == null) element.removeAttribute('id'); else element.id = original.id;
-      if (original.height) element.style.setProperty('--mist-rbt-max-height', original.height, original.priority);
-      else element.style.removeProperty('--mist-rbt-max-height');
-    }
-    navIds.clear();
+    restoreNav(); nav = null; shellRoot = null; seenLookControl = null;
     if (restoreLook && restoreOriginalLook) {
       const checkbox = document.getElementById('rbt_look_switch');
       if (checkbox && !checkbox.checked) {

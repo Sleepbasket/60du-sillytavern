@@ -12,8 +12,9 @@ export function registerLetterChatSurface() {
     id: '60du/letter',
     protocolVersion: 1,
     didMount({ element }) {
-      managedHooks?.mount(element);
-      return () => managedHooks?.unmount(element);
+      const owner = managedHooks;
+      owner?.mount(element);
+      return () => owner?.unmount(element);
     },
     didCommitContent({ element }) {
       managedHooks?.mount(element);
@@ -34,6 +35,8 @@ export function initLetter({ eventSource, eventTypes } = {}) {
   const hanDigits = '零一二三四五六七八九';
   let active = true;
   let scheduled = false;
+  let topologyDirty = true, refreshAll = true, lastMessage = null;
+  const dirtyMessages = new Set();
   /* ===== 01. 基础工具 ===== */
   function make(cls, text = '', tag = 'div') {
     const el = doc.createElement(tag);
@@ -208,113 +211,101 @@ export function initLetter({ eventSource, eventTypes } = {}) {
       || mes.getAttribute('ch_name') || '';
     setText(sign.querySelector('.mist-letter-sign-name'), signatureOf(name));
     moveSwipeControls(mes, block);
-    mes.classList.add('mist-letter');
+    if (!mes.classList.contains('mist-letter')) mes.classList.add('mist-letter');
   }
   /* ===== 09. 同一本册子的连续排列 ===== */
-function sync() {
-  if (!active) return;
-  const messages = [...chat.children].filter(el => el.matches?.(selector));
-  const currentOpening = chat.querySelector(':scope > .mist-letter-opening, :scope > .mes > .mist-letter-opening');
-  if (!messages.length) {
-    currentOpening?.remove();
-    return;
-  }
-  // 只允许真实的第 0 楼拥有开篇题签
-  const firstRealMessage = messages.find(mes => mes.getAttribute('mesid') === '0');
-  if (firstRealMessage) {
-    const opening = currentOpening || makeOpening();
-    if (managedMode) {
-      // Keep ChatSurface's #chat child list under host control.
-      if (opening.parentElement !== firstRealMessage || firstRealMessage.firstElementChild !== opening)
-        firstRealMessage.prepend(opening);
-    } else if (opening.nextElementSibling !== firstRealMessage) {
-      chat.insertBefore(opening, firstRealMessage);
+  function sync() {
+    if (!active) return;
+    if (topologyDirty || refreshAll) {
+      const messages = [...chat.children].filter(el => el.matches?.(selector));
+      const currentOpening = chat.querySelector(':scope > .mist-letter-opening, :scope > .mes > .mist-letter-opening');
+      const first = messages.find(mes => mes.getAttribute('mesid') === '0');
+      if (first) {
+        const opening = currentOpening || makeOpening();
+        if (managedMode) {
+          if (opening.parentElement !== first || first.firstElementChild !== opening) first.prepend(opening);
+        } else if (opening.nextElementSibling !== first) chat.insertBefore(opening, first);
+      } else currentOpening?.remove();
+      const nextLast = messages[messages.length - 1] || null;
+      if (lastMessage !== nextLast) {
+        lastMessage?.classList.remove('mist-letter-last');
+        lastMessage = nextLast;
+      }
+      if (nextLast && !nextLast.classList.contains('mist-letter-last')) nextLast.classList.add('mist-letter-last');
+      for (const mes of messages) {
+        if (mes !== nextLast && mes.classList.contains('mist-letter-last')) mes.classList.remove('mist-letter-last');
+        if (refreshAll || !mes.classList.contains('mist-letter') || !mes.querySelector(':scope > .mes_block > .mist-letter-head')) dirtyMessages.add(mes);
+      }
+      topologyDirty = false; refreshAll = false;
     }
-  } else {
-    currentOpening?.remove();
+    for (const mes of dirtyMessages) {
+      if (mes.parentElement !== chat) continue;
+      if (mes.matches(selector)) updateLetter(mes);
+      else if (mes.classList.contains('mist-letter')) cleanupMessage(mes);
+    }
+    dirtyMessages.clear();
   }
-  // 仅处理当前真正存在的 DOM 节点
-  messages.forEach((mes, index) => {
-    updateLetter(mes);
-    mes.classList.toggle('mist-letter-last', index === messages.length - 1);
-  });
-}
   function scheduleSync() {
     if (!active || scheduled) return;
     scheduled = true;
-    queueMicrotask(() => {
-      scheduled = false;
-      if (active) sync();
-    });
+    queueMicrotask(() => { scheduled = false; if (active) sync(); });
+  }
+  function markMessage(node) {
+    const mes = node?.closest?.('#chat > .mes');
+    if (mes) dirtyMessages.add(mes);
   }
   /* ===== 10. 监听聊天与原生数据 ===== */
   const observer = managedMode ? null : new MutationObserver(records => {
-    let needsSync = false;
     for (const record of records) {
-      const el = record.target.nodeType === 1
-        ? record.target
-        : record.target.parentElement;
+      const el = record.target.nodeType === 1 ? record.target : record.target.parentElement;
       if (!el) continue;
       if (record.type === 'attributes') {
-        if (el.matches?.(selector) &&
-            (record.attributeName === 'mesid' || !el.classList.contains('mist-letter'))) {
-          needsSync = true;
-          break;
-        }
+        if (el.parentElement !== chat || !el.classList.contains('mes')) continue;
+        if (record.attributeName === 'class' && el.classList.contains('mist-letter')) continue;
+        dirtyMessages.add(el);
+        if (['mesid', 'is_system', 'type'].includes(record.attributeName)) topologyDirty = true;
         continue;
       }
-      if (el.closest('.mist-letter-opening, .mist-letter-head, .mist-letter-sign')) continue;
-      if (el.closest('.mes_text, .mes_reasoning_details, .extraMesButtons, .mist-letter-swipes')) continue;
+      if (el.closest('.mist-letter-opening, .mist-letter-head, .mist-letter-sign, .mist-letter-swipes')) continue;
+      if (el.closest('.mes_text, .mes_reasoning_details, .extraMesButtons')) continue;
       if (el === chat) {
-        needsSync = true;
-        break;
+        if ([...record.addedNodes, ...record.removedNodes].some(node => node.nodeType === 1 && node.classList.contains('mes'))) topologyDirty = true;
+        continue;
       }
-      const message = el.closest('.mes');
-      if (message?.matches(selector) &&
-          !message.querySelector(':scope > .mes_block > .mist-letter-head')) {
-        needsSync = true;
-        break;
-      }
-      if (el.closest('.mes_timer, .tokenCounterDisplay, .timestamp, .name_text')) {
-        needsSync = true;
-        break;
-      }
-      for (const node of record.addedNodes) {
-        if (node.nodeType !== 1) continue;
-        if (node.matches?.(selector) || node.querySelector?.(selector)) {
-          needsSync = true;
-          break;
-        }
-      }
-      if (needsSync) break;
+      markMessage(el);
     }
-    if (needsSync) scheduleSync();
+    if (topologyDirty || dirtyMessages.size) scheduleSync();
   });
   observer?.observe(chat, {
-    childList: true,
-    subtree: true,
-    characterData: true,
-    attributes: true,
-    attributeFilter: ['class', 'mesid']
+    childList: true, subtree: true, characterData: true, attributes: true,
+    attributeFilter: ['class', 'mesid', 'is_system', 'type', 'timestamp', 'ch_name']
   });
-  // TauriTavern 2.2.0 can add older rows through Show More after the first
-  // render. Its ChatSurface startup hook is not available to arbitrary
-  // extensions, so observe the native event as well as DOM changes.
-  const refreshEvents = managedMode ? [] : [
-    eventTypes?.MORE_MESSAGES_LOADED,
-    eventTypes?.USER_MESSAGE_RENDERED,
-    eventTypes?.CHARACTER_MESSAGE_RENDERED,
-    eventTypes?.MESSAGE_UPDATED
-  ].filter(Boolean);
-  for (const event of refreshEvents) eventSource?.on?.(event, scheduleSync);
-  // A scroll can expose rows restored by an older host without a matching
-  // message event. Check for undecorated rows once per animation frame.
+  // Native render events normally provide a row index. A broad refresh is only
+  // needed when the host supplies no row identity (e.g. loading old history).
+  const refreshEvents = managedMode ? [] : [...new Set([
+    eventTypes?.MORE_MESSAGES_LOADED, eventTypes?.USER_MESSAGE_RENDERED,
+    eventTypes?.CHARACTER_MESSAGE_RENDERED, eventTypes?.MESSAGE_UPDATED
+  ].filter(Boolean))];
+  function onHostRender(id) {
+    const value = typeof id === 'object' ? id?.messageId : id;
+    if ((typeof value === 'number' || typeof value === 'string') && /^\d+$/.test(String(value))) {
+      const mes = chat.querySelector(':scope > .mes[mesid="' + String(value) + '"]');
+      if (mes) dirtyMessages.add(mes);
+      topologyDirty = true;
+    } else { refreshAll = true; topologyDirty = true; }
+    scheduleSync();
+  }
+  for (const event of refreshEvents) eventSource?.on?.(event, onHostRender);
+  // Older hosts may reuse a row without an event. Limit the fallback to the
+  // chat's own scroll container, never settings-panel scrolling.
   let scrollFrame = 0;
-  function onScroll() {
-    if (managedMode || scrollFrame || !active) return;
+  function onScroll(event) {
+    const target = event.target;
+    if (managedMode || scrollFrame || !active ||
+        !(target === doc || target === chat || target?.contains?.(chat) || chat.contains(target))) return;
     scrollFrame = requestAnimationFrame(() => {
       scrollFrame = 0;
-      if (chat.querySelector(`${selector}:not(.mist-letter)`)) scheduleSync();
+      if (chat.querySelector(`${selector}:not(.mist-letter)`)) { topologyDirty = true; scheduleSync(); }
     });
   }
   if (!managedMode) doc.addEventListener('scroll', onScroll, { passive: true, capture: true });
@@ -334,17 +325,18 @@ function sync() {
     mes.classList.remove('mist-letter', 'mist-letter-last');
   }
   const hooks = {
-    mount(mes) { updateLetter(mes); scheduleSync(); },
-    unmount(mes) { if (mes?.classList?.contains('mist-letter')) cleanupMessage(mes); scheduleSync(); }
+    mount(mes) { if (!active) return; updateLetter(mes); topologyDirty = true; scheduleSync(); },
+    unmount(mes) { if (!active) return; if (mes?.classList?.contains('mist-letter')) cleanupMessage(mes); topologyDirty = true; scheduleSync(); }
   };
   if (managedMode) managedHooks = hooks;
   const cleanup = () => {
     active = false;
     if (managedHooks === hooks) managedHooks = null;
     observer?.disconnect();
+    dirtyMessages.clear(); lastMessage = null;
     if (scrollFrame) cancelAnimationFrame(scrollFrame);
     doc.removeEventListener('scroll', onScroll, true);
-    for (const event of refreshEvents) eventSource?.removeListener?.(event, scheduleSync);
+    for (const event of refreshEvents) eventSource?.removeListener?.(event, onHostRender);
     chat.querySelectorAll('.mes.mist-letter').forEach(cleanupMessage);
     chat.querySelectorAll('.mist-letter-opening, .mist-letter-head, .mist-letter-sign')
       .forEach(el => el.remove());
