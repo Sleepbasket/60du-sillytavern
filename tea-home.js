@@ -398,11 +398,11 @@ export function initTeaHome() {
   /* ===== 10. MENU INTERACTIONS ===== */
   function closeMenus() {
     state.root?.querySelectorAll(
-      '.mist-primary-menu-open, .mist-actions-open'
+      '.mist-primary-menu-open, .mist-actions-open, .mist-tea-menu-active'
     ).forEach(host => {
       host.classList.remove(
         'mist-primary-menu-open',
-        'mist-actions-open'
+        'mist-actions-open', 'mist-tea-menu-active'
       );
       host.querySelectorAll('.mist-tea-dots').forEach(dots => {
         dots.setAttribute('aria-expanded', 'false');
@@ -450,6 +450,7 @@ export function initTeaHome() {
       closeMenus();
       if (!wasOpen) {
         host.classList.add(cls);
+        if (!primary) card.classList.add('mist-tea-menu-active');
         btn.setAttribute('aria-expanded', 'true');
       }
       return;

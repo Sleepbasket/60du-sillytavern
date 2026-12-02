@@ -973,6 +973,7 @@ body.mist-ui-ready #chat .mist-tea-history::before {
 /* 展开列表：确保标题、预览真正占满可用宽度 */
 body.mist-ui-ready #chat .mist-tea-convo-entry {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -1097,8 +1098,6 @@ body.mist-ui-ready #chat .mist-tea-card > .mist-tea-history::after {
   background-size: 140px 140px, 97px 113px;
 }
 body.mist-ui-ready #chat .mist-tea-card > .mist-tea-history > .mist-tea-convo-entry {
-  position: relative;
-  z-index: 1;
   width: 100%;
   min-width: 0;
 }
@@ -1154,6 +1153,8 @@ body.mist-ui-ready #chat .mist-tea-actions {
   border-radius: 0 !important;
   box-shadow: none !important;
 }
+body.mist-ui-ready #chat .mist-tea-card.mist-tea-menu-active,
+body.mist-ui-ready #chat .mist-tea-other-item.mist-tea-menu-active,
 body.mist-ui-ready #chat .mist-tea-card.mist-primary-menu-open,
 body.mist-ui-ready #chat .mist-tea-other-item.mist-primary-menu-open,
 body.mist-ui-ready #chat .mist-tea-convo-entry.mist-actions-open {

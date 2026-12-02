@@ -1,0 +1,136 @@
+/* 60度 owns the shared outer navigation; TLE keeps its original tools and DOM. */
+body.mist-ui-ready.mist-tle {
+  --mist-shell-top: max(0px, var(--tt-inset-top, 0px));
+  --mist-shell-bottom: max(0px, var(--tt-inset-bottom, 0px));
+  --mist-shell-header-bottom: calc(var(--mist-shell-top) + var(--mist-nav-height));
+  --mist-shell-content-height: calc(100dvh - var(--mist-shell-header-bottom) - var(--mist-shell-bottom));
+  --tle-rail-width: 0px;
+  --tle-native-left: 0px;
+  --tle-native-top: var(--mist-nav-height);
+  --tle-panel-left: max(8px, calc((100dvw - min(420px, 100dvw - 16px)) / 2));
+  --tle-panel-top: calc(var(--mist-shell-header-bottom) + 6px);
+  --tle-panel-bottom: calc(var(--mist-shell-bottom) + 8px);
+}
+/* Repeated IDs are bounded to these two containers and outrank TLE's rail repair. */
+body.mist-ui-ready.mist-tle :is(#top-bar#top-bar#top-bar, #top-settings-holder#top-settings-holder#top-settings-holder) {
+  position: fixed !important; inset: auto !important;
+  top: var(--mist-shell-top) !important; left: 0 !important; right: 0 !important;
+  width: min(var(--sheldWidth, 100dvw), 100dvw) !important; max-width: 100dvw !important;
+  height: var(--mist-nav-height) !important; min-height: var(--mist-nav-height) !important; max-height: var(--mist-nav-height) !important;
+  margin: 0 auto !important; padding: 0 !important; box-sizing: border-box !important;
+  transform: none !important; translate: none !important;
+  visibility: visible !important; overflow: visible !important; background: var(--mist-bg) !important;
+  z-index: 3005 !important;
+}
+body.mist-ui-ready.mist-tle #top-bar#top-bar#top-bar { pointer-events: none !important; display: block !important; }
+body.mist-ui-ready.mist-tle #top-settings-holder#top-settings-holder#top-settings-holder {
+  display: flex !important; flex-flow: row nowrap !important; align-items: flex-start !important;
+  justify-content: space-between !important; gap: 0 !important; padding: 0 5px !important; pointer-events: auto !important;
+}
+body.mist-ui-ready.mist-tle #top-settings-holder#top-settings-holder#top-settings-holder > .drawer:not(#tle-organizer-entry) {
+  position: static !important; display: block !important; flex: 1 1 0 !important; min-width: 0 !important;
+  width: auto !important; height: var(--mist-nav-height) !important; padding: 0 !important; margin: 0 !important; visibility: visible !important;
+}
+body.mist-ui-ready.mist-tle #top-settings-holder#top-settings-holder#top-settings-holder > .drawer > .drawer-toggle {
+  display: flex !important; position: relative !important; width: 100% !important; min-width: 0 !important; max-width: none !important;
+  height: var(--mist-nav-height) !important; min-height: 0 !important; max-height: none !important;
+  flex: 0 1 auto !important; padding: 0 !important; margin: 0 !important; align-items: center !important; justify-content: center !important;
+  pointer-events: auto !important;
+}
+body.mist-ui-ready.mist-tle #top-settings-holder#top-settings-holder#top-settings-holder .drawer-icon {
+  display: flex !important; flex: 0 1 32px !important; width: 32px !important; min-width: 0 !important; max-width: 100% !important;
+  height: 32px !important; min-height: 0 !important; max-height: none !important;
+  align-items: center !important; justify-content: center !important; opacity: 1 !important; visibility: visible !important;
+}
+body.mist-ui-ready.mist-tle #top-settings-holder#top-settings-holder#top-settings-holder .drawer-icon:has(.mist-line-icon)::before { display: none !important; }
+body.mist-ui-ready.mist-tle #top-settings-holder#top-settings-holder#top-settings-holder .drawer-icon:not(:has(.mist-line-icon)) { font-size: 18px !important; }
+body.mist-ui-ready.mist-tle #top-settings-holder#top-settings-holder#top-settings-holder .drawer-icon:not(:has(.mist-line-icon))::before { display: inline-block !important; }
+body.mist-ui-ready.mist-tle #top-settings-holder#top-settings-holder#top-settings-holder.mist-collapsed > .drawer > .drawer-toggle {
+  visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
+}
+body.mist-ui-ready.mist-tle #top-settings-holder#top-settings-holder#top-settings-holder.mist-collapsed > .drawer .drawer-icon,
+body.mist-ui-ready.mist-tle #top-settings-holder#top-settings-holder#top-settings-holder.mist-collapsed > .drawer .drawer-icon > * { visibility: hidden !important; }
+body.mist-ui-ready.mist-tle #top-settings-holder#top-settings-holder#top-settings-holder > :is(#tle-workspace-header, #tle-nav-entry, #tle-organizer-entry),
+body.mist-ui-ready.mist-tle #top-settings-holder#top-settings-holder#top-settings-holder .tle-drawer-label,
+body.mist-ui-ready.mist-tle #tle-mobile-hamburger { display: none !important; }
+body.mist-ui-ready.mist-tle #top-settings-holder#top-settings-holder#top-settings-holder > .drawer > .drawer-content.openDrawer {
+  top: var(--mist-nav-height) !important; height: var(--mist-shell-content-height) !important;
+  max-height: var(--mist-shell-content-height) !important; visibility: visible !important; pointer-events: auto !important;
+}
+body.mist-ui-ready.mist-tle #sheld#sheld#sheld {
+  top: var(--mist-shell-header-bottom) !important; bottom: auto !important;
+  height: var(--mist-shell-content-height) !important; min-height: 0 !important; max-height: var(--mist-shell-content-height) !important;
+}
+/* RedBird retains its existing middle-column measurements and same-row entry. */
+body.mist-ui-ready.mist-tle.rbt-shell.mist-redbird :is(#top-bar#top-bar#top-bar, #top-settings-holder#top-settings-holder#top-settings-holder) {
+  left: var(--rbt-L, 0px) !important; right: auto !important; width: var(--rbt-chat-w, 100dvw) !important; margin: 0 !important;
+}
+body.mist-ui-ready.mist-tle.rbt-shell.mist-redbird #top-settings-holder#top-settings-holder#top-settings-holder { padding-right: 82px !important; }
+body.mist-ui-ready.mist-tle.rbt-shell.mist-redbird #sheld#sheld#sheld {
+  left: var(--rbt-L, 0px) !important; right: auto !important; width: var(--rbt-chat-w, 100dvw) !important; margin-inline: 0 !important;
+}
+#mist-tle-tools[hidden], #mist-tle-menu[hidden] { display: none !important; }
+body.mist-ui-ready.mist-tle #mist-tle-tools { flex: 0 0 28px; position: relative; z-index: 26; height: var(--mist-nav-height); }
+body.mist-ui-ready.mist-tle #mist-tle-toggle {
+  display: flex; align-items: center; justify-content: center; width: 28px; height: var(--mist-nav-height); min-height: 0;
+  margin: 0; padding: 0; border: 0 !important; border-radius: 0; box-shadow: none !important;
+  background: transparent !important; color: var(--mist-ink) !important; cursor: pointer;
+}
+#mist-tle-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; }
+body.mist-ui-ready.mist-tle #mist-tle-toggle:is(:hover, :focus-visible, [aria-expanded="true"]) { color: var(--mist-accent, #9C815D) !important; }
+body.mist-ui-ready.mist-tle #top-settings-holder.mist-collapsed #mist-tle-tools { position: absolute; right: 60px; }
+body.mist-ui-ready.mist-tle #top-settings-holder.mist-collapsed #mist-reveal { max-width: calc(100% - 98px); }
+body.mist-ui-ready.mist-tle.rbt-shell.mist-redbird #top-settings-holder.mist-collapsed #mist-tle-tools { right: 140px; }
+body.mist-ui-ready.mist-tle.rbt-shell.mist-redbird #top-settings-holder.mist-collapsed #mist-reveal { max-width: calc(100% - 176px); }
+#mist-tle-menu {
+  position: fixed; z-index: 3015; width: 168px; max-width: calc(100dvw - 16px);
+  max-height: calc(100dvh - 24px); overflow: auto; box-sizing: border-box;
+  padding: 6px; background: var(--mist-bg, #F8F7F1); color: var(--mist-ink, #38352F);
+  font: 13px/1.5 var(--mainFontFamily, serif); border: 0; border-radius: 0;
+  box-shadow: 0 5px 20px rgba(30,30,25,.12);
+}
+#mist-tle-menu > button {
+  display: block; width: 100%; min-height: 30px; padding: 5px 9px; margin: 0;
+  background: transparent !important; color: inherit !important; border: 0 !important; border-radius: 0;
+  font: inherit !important; text-align: left; box-shadow: none !important; cursor: pointer;
+}
+#mist-tle-menu > button:is(:hover, :focus-visible) { background: var(--mist-paper-alt, #E7DECF) !important; }
+#mist-tle-menu > button:disabled { opacity: .45; cursor: default; }
+/* Scope the palette to TLE surfaces; native host theme variables stay untouched. */
+body.mist-ui-ready.mist-tle :is(#tle-control-panel, #tle-organizer-panel, #tle-global-search-panel, #tle-chat-tools-panel, [data-tle-quick-panel], .tle-sidebar-info, #tle-mobile-debugger) {
+  --SmartThemeBodyColor: var(--mist-ink);
+  --SmartThemeQuoteColor: var(--mist-accent, #9C815D);
+  --SmartThemeBlurTintColor: var(--mist-bg);
+  --SmartThemeChatTintColor: var(--mist-bg);
+  --SmartThemeBorderColor: var(--mist-paper-alt, #D8CBB9);
+  color: var(--mist-ink) !important; font-family: var(--mainFontFamily, serif) !important;
+}
+body.mist-ui-ready.mist-tle :is(#tle-control-panel, #tle-organizer-panel, #tle-chat-tools-panel, [data-tle-quick-panel], .tle-sidebar-info) {
+  background: var(--mist-bg) !important;
+}
+body.mist-ui-ready.mist-tle #tle-global-search-panel .tle-search-surface { background: var(--mist-bg) !important; }
+body.mist-ui-ready.mist-tle #tle-control-panel#tle-control-panel#tle-control-panel.drawer-content {
+  position: fixed !important; top: var(--tle-panel-top) !important;
+  max-height: calc(var(--mist-shell-content-height) - 14px) !important;
+}
+body.mist-ui-ready.mist-tle .mist-tle-panel-close {
+  position: sticky; top: 0; float: right; z-index: 3;
+  display: flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; min-height: 0; margin: 0; padding: 0;
+  border: 0 !important; box-shadow: none !important; border-radius: 0;
+  background: var(--mist-bg) !important; color: var(--mist-ink) !important; font: 22px/1 sans-serif; cursor: pointer;
+}
+body.mist-ui-ready.mist-tle .mist-tle-home-note { display: block; color: var(--mist-muted); font: 11px/1.5 var(--mainFontFamily, serif); margin: 5px 0; }
+body.mist-ui-ready.mist-tle #top-settings-holder#top-settings-holder#top-settings-holder > .tle-sidebar-info { display: none !important; }
+body.mist-ui-ready.mist-tle.mist-tle-info-open #top-settings-holder#top-settings-holder#top-settings-holder > .tle-sidebar-info:not([hidden]) {
+  display: grid !important; position: fixed !important; top: calc(var(--mist-shell-header-bottom) + 6px) !important;
+  left: max(8px, calc((100dvw - min(340px, 100dvw - 16px)) / 2)) !important;
+  width: min(340px, calc(100dvw - 16px)) !important; max-height: calc(var(--mist-shell-content-height) - 14px) !important;
+  overflow: auto !important; z-index: 3012 !important; padding: 12px !important;
+}
+body.mist-ui-ready.mist-tle #tle-chat-tools-toggle { top: calc(var(--mist-shell-header-bottom) + 6px) !important; }
+body.mist-ui-ready.mist-tle #tle-chat-shortcut {
+  top: calc(var(--mist-shell-header-bottom) + 6px) !important; right: 44px !important;
+}
+/* Guard the theme home during a TLE runtime/module handover; actual work is stopped through its API. */
+body.mist-ui-ready.mist-tle #chat .welcomePanel :is(.freesia-gallery-grid, .freesia-gallery-pagination, .freesia-gallery-summary, .freesia-gallery-title-group) { display: none !important; }
