@@ -22,7 +22,7 @@ export function quoteVariables(mode) {
 export function initPalette({ settings, context, character, save, onChange }) {
   const doc = document, body = doc.body;
   const link = doc.createElement('link'); link.id = 'mist-palette-link'; link.rel = 'stylesheet';
-  link.href = new URL('./palette.css?v=0.8.0', import.meta.url).href; doc.head.append(link);
+  link.href = new URL('./palette.css?v=0.8.1', import.meta.url).href; doc.head.append(link);
   const root = doc.createElement('div'); root.id = 'mist-palette-overlay'; root.hidden = true;
   root.innerHTML = `<section id="mist-palette-dialog" class="popup mp-dialog" role="dialog" aria-modal="true" aria-labelledby="mist-palette-title">
     <header class="mp-header"><div><span class="mp-brand">60度</span><h2 id="mist-palette-title">配色方案</h2></div><button type="button" data-action="close" class="mp-icon" aria-label="关闭配色面板">×</button></header>
@@ -131,7 +131,9 @@ export function initPalette({ settings, context, character, save, onChange }) {
     if (root.hidden) return;
     const viewport = window.visualViewport;
     root.style.top = (viewport?.offsetTop || 0) + 'px';
-    root.style.height = (viewport?.height || window.innerHeight) + 'px';
+    const height = (viewport?.height || window.innerHeight) + 'px';
+    root.style.height = height;
+    root.style.setProperty('--mp-viewport-height', height);
   }
   function close() {
     root.hidden = true; store = draft = null;
@@ -152,7 +154,8 @@ export function initPalette({ settings, context, character, save, onChange }) {
     for (const [name, key] of [['paletteSeed', 'quote'], ['paletteSecond', 'signature']]) field(name).value = field(name + 'Code').value = draft[mode].colors[key].hex;
     field('paletteUseSecond').checked = false; field('paletteSecond').disabled = field('paletteSecondCode').disabled = true;
     q('.mp-generator').open = false; root.hidden = false; focusBefore = doc.activeElement;
-    render(); fit(); message('仅预览，保存后生效'); q('[data-action="close"]').focus({ preventScroll: true });
+    render(); fit(); message('仅预览，保存后生效'); q('.mp-dialog').scrollTop = 0;
+    q('[data-action="close"]').focus({ preventScroll: true });
   }
   root.addEventListener('click', event => {
     if (event.target === root) { close(); return; }

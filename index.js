@@ -7,9 +7,9 @@ import { initReading } from './reading.js?v=0.7.1';
 import { initBackground } from './background.js?v=0.6.6';
 import { migrateBackgrounds, backgroundFor } from './background-settings.js?v=0.6.6';
 import { initGalleryPanel } from './gallery-panel.js?v=0.6.6';
-import { VERSION, initRelease } from './releases.js?v=0.8.0';
+import { VERSION, initRelease } from './releases.js?v=0.8.1';
 import { initRedbird } from './redbird.js?v=0.7.3';
-import { initPalette } from './palette.js?v=0.8.0';
+import { initPalette } from './palette.js?v=0.8.1';
 import { readingMargins } from './palette-settings.js?v=0.8.0';
 
 const KEY = 'manbei_shoutie';
