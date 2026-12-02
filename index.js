@@ -7,13 +7,15 @@ import { initReading } from './reading.js?v=0.7.1';
 import { initBackground } from './background.js?v=0.6.6';
 import { migrateBackgrounds, backgroundFor } from './background-settings.js?v=0.6.6';
 import { initGalleryPanel } from './gallery-panel.js?v=0.6.6';
-import { VERSION, initRelease } from './releases.js?v=0.7.3';
+import { VERSION, initRelease } from './releases.js?v=0.8.0';
 import { initRedbird } from './redbird.js?v=0.7.3';
+import { initPalette } from './palette.js?v=0.8.0';
+import { readingMargins } from './palette-settings.js?v=0.8.0';
 
 const KEY = 'manbei_shoutie';
 const DEFAULT = Object.freeze({
   themeActive: true, night: false, font: 100, mobileFont: 100, lineHeight: 175,
-  numericMode: false, fontPx: null, mobileFontPx: null, quoteTint: true, indent: false, equalMargins: false, dayBackground: 'plain', scope: 'global',
+  numericMode: false, fontPx: null, mobileFontPx: null, quoteTint: true, indent: false, equalMargins: false, readingMargins: null, palettes: null, dayBackground: 'plain', scope: 'global',
   focus: { x: 50, y: 25, scale: 100 }, characters: {},
   background: 'none', blur: 0, darkness: 55,
   backgroundFocus: { x: 50, y: 50, scale: 100, fit: 'cover' }, backgroundFocusByCharacter: {},
@@ -41,6 +43,7 @@ let browserTheme = null;
 let backgroundView = null;
 let backgroundPanel = null;
 let releaseView = null;
+let paletteView = null;
 let readingMedia = null;
 let liveFrame = 0;
 const PHONE_MEDIA = '(max-width: 768px), (max-height: 600px) and (hover: none) and (pointer: coarse)';
@@ -100,12 +103,19 @@ function apply({ syncPanel = true } = {}) {
   if (!started || !s) return;
   const body = document.body;
   body.classList.toggle('mist-night', !!s.night);
-  body.classList.toggle('mist-quote-tint', !!s.quoteTint);
+  const quoteStyle = paletteView?.apply() || (s.quoteTint ? 'tint' : 'none');
+  body.classList.toggle('mist-quote-tint', quoteStyle === 'tint');
   body.classList.toggle('mist-indent', !!s.indent);
   body.classList.toggle('mist-equal-margins', !!s.equalMargins);
   browserTheme?.update(!!s.night);
   reading?.setEnabled(!!s.indent);
-  reading?.setQuoteEnabled(!!s.quoteTint);
+  reading?.setQuoteEnabled(quoteStyle !== 'none');
+  const margins = readingMargins(s, phoneReading());
+  body.classList.toggle('mist-custom-margins', margins.left !== null || margins.right !== null);
+  for (const side of ['left', 'right']) {
+    if (margins[side] === null) body.style.removeProperty('--mist-reading-' + side);
+    else body.style.setProperty('--mist-reading-' + side, margins[side] + 'px');
+  }
   const current = character();
   const focus = s.characters?.[current?.key] || s.focus;
   body.style.setProperty('--mist-focus-x', Math.max(0, Math.min(100, Number(focus.x) || 0)) + '%');
@@ -143,7 +153,11 @@ function apply({ syncPanel = true } = {}) {
       ? '手机字号单独保存。'
       : '电脑字号单独保存。';
     panel.querySelector('[name="lineHeight"]').value = s.lineHeight;
-    panel.querySelector('[name="quoteTint"]').checked = !!s.quoteTint;
+    const inset = phoneReading() ? 14 : Math.max(18, Math.min(38, window.innerWidth * .03));
+    for (const [side, suffix] of [['left', 'Left'], ['right', 'Right']]) {
+      for (const tail of ['', 'Number']) panel.querySelector('[name="margin' + suffix + tail + '"]').value = margins[side] ?? Number(inset.toFixed(1));
+    }
+    panel.querySelector('[name="marginLinked"]').checked = margins.linked;
     panel.querySelector('[name="indent"]').checked = !!s.indent;
     panel.querySelector('[name="equalMargins"]').checked = !!s.equalMargins;
     panel.querySelectorAll('[name="shortcut"]').forEach((el, i) => { el.value = s.shortcuts[i]; });
@@ -209,15 +223,18 @@ function makePanel() {
     '<button type="button" class="mist-focus-clear">删除当前角色设置</button></div>' +
     '<div class="mist-section"><strong>正文管理</strong>' +
     '<label class="mist-switch"><span>数值模式</span><input type="checkbox" name="numericMode"></label>' +
-    '<div class="mist-reading-sliders">' + makeRange('font', '字号', 8, 48, .01) + makeRange('lineHeight', '行距', 140, 260) + '</div>' +
+    '<div class="mist-reading-sliders">' + makeRange('font', '字号', 8, 48, .01) + makeRange('lineHeight', '行距', 140, 260) + makeRange('marginLeft', '左边距', 0, 96) + makeRange('marginRight', '右边距', 0, 96) + '</div>' +
     '<div class="mist-reading-numbers" hidden><label><span>字号</span><span class="mist-number-unit"><input type="number" name="fontPx" aria-label="字号 px" min="8" max="48" step=".01" inputmode="decimal">px</span></label>' +
-    '<label><span>行距</span><span class="mist-number-unit"><input type="number" name="lineHeightValue" aria-label="行距倍数" min="1.4" max="2.6" step=".001" inputmode="decimal">倍</span></label></div>' +
+    '<label><span>行距</span><span class="mist-number-unit"><input type="number" name="lineHeightValue" aria-label="行距倍数" min="1.4" max="2.6" step=".001" inputmode="decimal">倍</span></label>' +
+    ['Left', 'Right'].map((side, i) => '<label><span>' + ['左边距', '右边距'][i] + '</span><span class="mist-number-unit"><input type="number" name="margin' + side + 'Number" aria-label="' + ['左边距', '右边距'][i] + ' px" min="0" max="96" step=".1" inputmode="decimal">px</span></label>').join('') + '</div>' +
     '<small class="mist-font-note"></small>' +
-    '<label class="mist-switch"><span>引号淡底色</span><input type="checkbox" name="quoteTint"></label>' +
+    '<label class="mist-switch"><span>左右边距联动</span><input type="checkbox" name="marginLinked"></label><button type="button" class="mist-margins-reset">恢复默认边距</button>' +
+    '<small>手机、电脑分别保存边距；窄屏会限制过大的留白，保留阅读空间。</small>' +
     '<label class="mist-switch"><span>首行缩进</span><input type="checkbox" name="indent"></label>' +
     '<small>首行缩进为两个中文字符；默认关闭。</small>' +
     '<label class="mist-switch"><span>正文两端对齐</span><input type="checkbox" name="equalMargins"></label>' +
     '<small>整行文字左右齐边，段落末行自然靠左；默认关闭。</small></div>' +
+    '<div class="mist-section"><strong>配色方案</strong><button type="button" class="mist-palette-entry"><span class="mist-palette-current">60度默认配色</span><span class="mist-palette-swatches" aria-hidden="true"></span></button><small>调整聊天、引号、署名文字与底色；支持自动配色及角色昼夜方案。</small></div>' +
     '<div class="mist-section mist-background-section"></div>' +
     '<div class="mist-section"><strong>三条快捷入口</strong><div class="mist-shortcut-options"></div></div>' +
     '<button type="button" class="mist-reset">恢复默认</button></div></section>';
@@ -239,6 +256,11 @@ function makePanel() {
     else if (button.classList.contains('mist-focus-clear')) {
       const current = character(); if (current) delete settings().characters[current.key];
       save(); apply();
+    } else if (button.classList.contains('mist-palette-entry')) {
+      togglePanel(false); paletteView?.open();
+    } else if (button.classList.contains('mist-margins-reset')) {
+      const margins = readingMargins(settings(), phoneReading()); margins.left = margins.right = null;
+      save(); apply();
     } else if (button.classList.contains('mist-reset')) {
       context().extensionSettings[KEY] = structuredClone(DEFAULT);
       save(); apply();
@@ -254,16 +276,26 @@ function makePanel() {
       if (el.value === '' || !el.validity.valid) return;
       s.lineHeight = Number(el.value) * (el.name === 'lineHeightValue' ? 100 : 1);
       scheduleLiveApply();
+    } else if (/^margin(Left|Right)(Number)?$/.test(el.name)) {
+      if (el.value === '' || !el.validity.valid) return;
+      const margins = readingMargins(s, phoneReading()), side = el.name.includes('Left') ? 'left' : 'right';
+      margins[side] = Number(el.value);
+      if (margins.linked) margins.left = margins.right = Number(el.value);
+      scheduleLiveApply();
     }
   });
   root.addEventListener('change', async event => {
     const el = event.target, s = settings();
     if (['range', 'number'].includes(el.type)) {
       if (el.value === '' || !el.validity.valid) { apply(); return; }
-      flushLiveApply(); save(); return;
+      flushLiveApply(); save(); apply(); return;
     }
     if (el.name === 'night') s.night = el.checked;
-    else if (['quoteTint', 'indent', 'numericMode', 'equalMargins'].includes(el.name)) s[el.name] = el.checked;
+    else if (['indent', 'numericMode', 'equalMargins'].includes(el.name)) s[el.name] = el.checked;
+    else if (el.name === 'marginLinked') {
+      const margins = readingMargins(s, phoneReading()); margins.linked = el.checked;
+      if (el.checked && (margins.left !== null || margins.right !== null)) margins.left = margins.right = margins.left ?? margins.right;
+    }
     else if (el.name === 'scope') s.scope = el.value;
     else if (el.name === 'shortcut') {
       const index = Number(el.dataset.index), previous = s.shortcuts[index];
@@ -320,7 +352,7 @@ function begin() {
   readingMedia.addEventListener?.('change', onReadingViewportChange);
   const link = document.createElement('link');
   link.id = 'mist-theme-link'; link.rel = 'stylesheet';
-  link.href = new URL('./theme.css?v=0.7.2', import.meta.url).href;
+  link.href = new URL('./theme.css?v=0.8.0', import.meta.url).href;
   document.head.append(link);
   const canvas = document.createElement('div');
   canvas.id = 'mist-chat-canvas';
@@ -336,6 +368,7 @@ function begin() {
   cleanupLetter = initLetter(letterEvents);
   reading = initReading();
   makePanel();
+  paletteView = initPalette({ settings, context, character, save, onChange: () => apply() });
   cleanupRedbird = initRedbird();
   window.addEventListener('resize', fitPanel, { passive: true });
   window.visualViewport?.addEventListener('resize', fitPanel, { passive: true });
@@ -371,6 +404,7 @@ function stop({ restoreRedbirdLook = false } = {}) {
   browserTheme = null;
   backgroundPanel?.cleanup(); backgroundPanel = null;
   releaseView?.cleanup(); releaseView = null;
+  paletteView?.cleanup(); paletteView = null;
   backgroundView?.cleanup();
   backgroundView = null;
   cleanupReception(); cleanupReception = () => {};
@@ -383,7 +417,8 @@ function stop({ restoreRedbirdLook = false } = {}) {
   document.getElementById('mist-shortcuts')?.remove();
   document.getElementById('mist-theme-link')?.remove();
   document.getElementById('mist-chat-canvas')?.remove();
-  document.body.classList.remove('mist-night', 'mist-chat-image', 'mist-ui-ready', 'mist-quote-tint', 'mist-indent', 'mist-equal-margins', 'mist-paper-texture');
+  document.body.classList.remove('mist-night', 'mist-chat-image', 'mist-ui-ready', 'mist-quote-tint', 'mist-indent', 'mist-equal-margins', 'mist-paper-texture', 'mist-custom-margins');
+  document.body.style.removeProperty('--mist-reading-left'); document.body.style.removeProperty('--mist-reading-right');
   cleanupRedbird({ restoreLook: restoreRedbirdLook }); cleanupRedbird = () => {};
   for (const name of ['--mist-focus-x','--mist-focus-y','--mist-focus-scale','--mist-font-size','--mist-font-scale','--mist-line-height','--mist-blur','--mist-darkness','--mist-chat-image','--mist-bg-position-x','--mist-bg-position-y','--mist-bg-scale','--mist-image-overlay'])
     document.body.style.removeProperty(name);
