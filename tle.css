@@ -78,7 +78,7 @@ body.mist-ui-ready.mist-tle #top-settings-holder#top-settings-holder#top-setting
   visibility: visible !important; pointer-events: auto !important; z-index: 3010 !important;
 }
 body.mist-ui-ready.mist-tle #tle-mobile-hamburger { display: none !important; }
-body.mist-ui-ready.mist-tle.mist-tle-nav-open #tle-workspace-header #tle-mobile-hamburger:not([hidden]) { display: inline-flex !important; }
+body.mist-ui-ready.mist-tle.mist-tle-nav-open #tle-workspace-header #tle-mobile-hamburger:not([hidden]) { display: inline-grid !important; }
 body.mist-ui-ready.mist-tle #mist-tle-tools { flex: 0 0 28px; position: relative; z-index: 26; height: var(--mist-nav-height); }
 body.mist-ui-ready.mist-tle #mist-tle-toggle {
   display: flex; align-items: center; justify-content: center; width: 28px; height: var(--mist-nav-height); min-height: 0;
