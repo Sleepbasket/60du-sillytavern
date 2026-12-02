@@ -1,7 +1,8 @@
 export function initTopbar(getCharacter, onCharacter) {
-  const $bar = $('#top-settings-holder');
+  let $bar = $('#top-settings-holder');
   if (!$bar.length) return () => {};
-  const bar = $bar[0];
+  const nativeBar = $bar[0];
+  let bar = nativeBar;
   const $body = $('body');
   if (bar.__mistInstance) bar.__mistInstance.active = false;
   const state = { active: true, busy: false, requestId: 0 };
@@ -52,6 +53,7 @@ export function initTopbar(getCharacter, onCharacter) {
   $bar.append($pac, $reveal);
   $body.addClass('mist-ui-ready');
   const drawers = [...bar.querySelectorAll(':scope > .drawer')];
+  const proxies = [];
   const closeBars = [];
   const drawerNames = { 'ai-config-button': '预设', 'sys-settings-button': 'API', 'WI-SP-button': '世界书',
     'advanced-formatting-button': '格式', 'user-settings-button': '用户设置', 'backgrounds-button': '背景设置',
@@ -101,7 +103,7 @@ export function initTopbar(getCharacter, onCharacter) {
     if (!state.active || state.busy) return;
     state.busy = true;
     updateCharacter();
-    const first = drawers[0]?.getBoundingClientRect();
+    const first = (proxies[0] || drawers[0])?.getBoundingClientRect();
     const pac = $pac[0].getBoundingClientRect();
     const distance = first ? Math.max(0, pac.left - first.left) : 0;
     $pac.css('--mist-travel', `${distance}px`);
@@ -130,6 +132,7 @@ export function initTopbar(getCharacter, onCharacter) {
   const chatChanged = (event_types || eventTypes)?.CHAT_CHANGED;
   if (eventSource && chatChanged) eventSource.on(chatChanged, updateCharacter);
   const cleanup = () => {
+    cleanup.setHost(null);
     state.active = false;
     $pac.off('.mist');
     $reveal.off('.mist');
@@ -142,6 +145,51 @@ export function initTopbar(getCharacter, onCharacter) {
     drawers.forEach(drawer => { drawer.style.removeProperty('--mist-delay'); drawer.style.removeProperty('--mist-open-delay'); });
     if (eventSource && chatChanged) eventSource.removeListener?.(chatChanged, updateCharacter);
     if (bar.__mistInstance === state) delete bar.__mistInstance;
+  };
+  // TLE owns the native navigation rail. Move only our controls, and show
+  // lightweight launch buttons in our own header; native drawers stay put.
+  cleanup.getHost = () => bar;
+  cleanup.collapse = () => {
+    if (!state.active) return;
+    state.busy = false;
+    $bar.removeClass('mist-eating mist-opening').addClass('mist-collapsed');
+    $body.addClass('mist-collapsed');
+    updateCharacter();
+  };
+  cleanup.expand = () => {
+    if (!state.active) return;
+    state.busy = false;
+    $bar.removeClass('mist-collapsed mist-eating mist-opening');
+    $body.removeClass('mist-collapsed');
+  };
+  cleanup.setHost = target => {
+    const next = target || nativeBar;
+    if (bar === next) return;
+    const collapsed = bar.classList.contains('mist-collapsed');
+    const controls = [...bar.children].filter(node => ['mist-pacman', 'mist-reveal', 'mist-shortcuts', 'mist-tle-tools'].includes(node.id));
+    proxies.splice(0).forEach(node => node.remove());
+    bar.classList.remove('mist-collapsed', 'mist-eating', 'mist-opening');
+    bar = next; $bar = $(bar); state.busy = false;
+    if (next !== nativeBar) {
+      for (const drawer of drawers) {
+        const nativeToggle = drawer.querySelector(':scope > .drawer-toggle');
+        const icon = nativeToggle?.querySelector('.mist-line-icon');
+        if (!nativeToggle || !icon) continue;
+        const item = document.createElement('div'); item.className = 'drawer mist-tle-launcher';
+        item.style.setProperty('--mist-delay', drawer.style.getPropertyValue('--mist-delay'));
+        item.style.setProperty('--mist-open-delay', drawer.style.getPropertyValue('--mist-open-delay'));
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'drawer-toggle';
+        button.setAttribute('aria-label', drawerNames[drawer.id] || '面板');
+        const image = document.createElement('span'); image.className = 'drawer-icon'; image.append(icon.cloneNode(true));
+        button.append(image); item.append(button); next.append(item); proxies.push(item);
+        button.addEventListener('click', event => {
+          event.preventDefault(); event.stopPropagation();
+          if (state.active && nativeToggle.isConnected) nativeToggle.click();
+        });
+      }
+    }
+    controls.forEach(node => next.append(node));
+    next.classList.toggle('mist-collapsed', collapsed);
   };
   updateCharacter();
   return cleanup;

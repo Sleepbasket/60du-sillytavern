@@ -1,49 +1,24 @@
-// Keep the theme's navigation and home while delegating TLE actions to TLE.
-// No TLE source, storage values, host handlers or module methods are replaced.
-export function initTLE() {
+// Keep the theme header separate from TLE's native rail. Only theme-owned
+// controls move; TLE's drawers, listeners, workspaces and preferences stay put.
+export function initTLE({ setToolbarHost = () => {}, collapseToolbar = () => {}, expandToolbar = () => {}, closeSettings = () => {} } = {}) {
   const doc = document, body = doc.body;
   const style = doc.createElement('link'); style.rel = 'stylesheet'; style.id = 'mist-tle-link';
-  style.href = new URL('./tle.css?v=0.9.0', import.meta.url).href; doc.head.append(style);
-  const dock = doc.createElement('div'); dock.id = 'mist-tle-tools'; dock.hidden = true;
+  style.href = new URL('./tle.css?v=0.9.1', import.meta.url).href; doc.head.append(style);
+  const header = doc.createElement('div'); header.id = 'mist-tle-topbar';
+  const dock = doc.createElement('div'); dock.id = 'mist-tle-tools';
   const trigger = doc.createElement('button'); trigger.type = 'button'; trigger.id = 'mist-tle-toggle';
-  trigger.title = 'TLE 工具'; trigger.setAttribute('aria-label', '展开TLE工具'); trigger.setAttribute('aria-expanded', 'false'); trigger.setAttribute('aria-controls', 'mist-tle-menu');
+  trigger.setAttribute('aria-controls', 'top-settings-holder');
   trigger.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>';
   dock.append(trigger);
-  const menu = doc.createElement('div'); menu.id = 'mist-tle-menu'; menu.hidden = true; menu.setAttribute('aria-label', 'TLE 工具');
-  const targets = {
-    engine: ['TLE 设置', '#tle-nav-entry > button'],
-    organizer: ['整理侠', '#tle-organizer-entry > .drawer-toggle'],
-    search: ['全局搜索', '#tle-workspace-search'],
-    persona: ['切换身份', '#tle-workspace-greeting-toggle'],
-    info: ['信息快切', null],
-    session: ['会话侠', '#tle-chat-tools-toggle'],
-    diagnostic: ['诊断', '#tle-diagnostic-float']
-  };
-  for (const [action, [name]] of Object.entries(targets)) {
-    const button = doc.createElement('button'); button.type = 'button'; button.dataset.mistTleAction = action; button.textContent = name; menu.append(button);
-  }
-  body.append(menu);
-  let alive = true, engine = null, holder = null, frame = 0, moving = false;
+  const media = window.matchMedia('(max-width: 1000px)');
+  let alive = true, engine = null, holder = null, frame = 0, attached = false;
   let home = null, homeWanted = true, homeControl = null, homeNote = null;
-  let panelClose = null, infoClose = null;
+  let panelClose = null, dockedMobileOpen = false, railWasOpen = false;
+  let wasFloating = null;
   const subscriptions = [];
   const currentCore = () => window.__TAVERN_LAYOUT_ENGINE_V02__;
   const isOpen = node => node?.classList.contains('openDrawer');
-  const ownedButton = selector => doc.querySelector(selector);
   function flag(name, value) { if (body.classList.contains(name) !== value) body.classList.toggle(name, value); }
-  function closeMenu(focus = false) {
-    menu.hidden = true; trigger.setAttribute('aria-expanded', 'false');
-    if (focus && trigger.isConnected && !dock.hidden) trigger.focus({ preventScroll: true });
-  }
-  function closeInfo() { flag('mist-tle-info-open', false); }
-  function fitMenu() {
-    if (menu.hidden) return;
-    const rect = trigger.getBoundingClientRect(), viewport = window.visualViewport;
-    const left = viewport?.offsetLeft || 0, top = viewport?.offsetTop || 0;
-    const width = viewport?.width || window.innerWidth, height = viewport?.height || window.innerHeight;
-    menu.style.left = Math.max(left + 8, Math.min(rect.right - menu.offsetWidth, left + width - menu.offsetWidth - 8)) + 'px';
-    menu.style.top = Math.max(top + 4, Math.min(rect.bottom + 6, top + height - menu.offsetHeight - 8)) + 'px';
-  }
   function restoreControl() {
     if (homeControl?.node.isConnected) {
       const { node, checked, disabled, title } = homeControl;
@@ -76,132 +51,128 @@ export function initTLE() {
       home = next; next.setEnabled(false);
     }
   }
-  function closeOwnedPanels(except = '') {
-    if (moving) return;
-    moving = true;
-    try {
-      if (except !== 'engine' && isOpen(doc.getElementById('tle-control-panel'))) ownedButton(targets.engine[1])?.click();
-      if (except !== 'organizer' && isOpen(doc.getElementById('tle-organizer-panel'))) ownedButton(targets.organizer[1])?.click();
-      if (except !== 'search' && !doc.getElementById('tle-global-search-panel')?.hidden) ownedButton('#tle-global-search-panel .tle-search-close')?.click();
-      if (except !== 'session' && isOpen(doc.getElementById('tle-chat-tools-panel'))) ownedButton('#tle-chat-tools-panel [data-chat-tools-close]')?.click();
-      if (except !== 'persona' && except !== 'info') doc.querySelectorAll('[data-tle-quick-panel] .tle-quick-close').forEach(button => button.click());
-    } finally { moving = false; }
-  }
-  function closeNativePanels() {
+
+  function closeNativePanels(includePinned = false) {
     for (const drawer of holder?.children || []) {
-      if (drawer.id === 'tle-organizer-entry') continue;
       const content = drawer.querySelector?.(':scope > .drawer-content');
-      if (isOpen(content) && !content.classList.contains('pinnedOpen')) drawer.querySelector(':scope > .drawer-toggle .drawer-icon')?.click();
+      if (isOpen(content) && (includePinned || !content.classList.contains('pinnedOpen'))) drawer.querySelector(':scope > .drawer-toggle')?.click();
     }
   }
-  function activate(action) {
-    if (!engine || engine.state?.destroyed) return;
-    closeMenu(); closeInfo();
-    if (action === 'info') { closeOwnedPanels(); closeNativePanels(); flag('mist-tle-info-open', true); return; }
-    const target = ownedButton(targets[action]?.[1]);
-    if (!target || target.disabled || target.hidden) return;
-    closeOwnedPanels(action); closeNativePanels();
-    const settingsPanel = doc.getElementById('mist-panel');
-    if (settingsPanel && !settingsPanel.hidden) settingsPanel.querySelector('.mist-close')?.click();
-    target.click();
+  function closeRail() {
+    const hamburger = doc.getElementById('tle-mobile-hamburger');
+    if (body.dataset.tleOverlay === 'open' && hamburger) hamburger.click();
+    dockedMobileOpen = false;
   }
-  menu.addEventListener('click', event => {
-    const button = event.target.closest('button[data-mist-tle-action]');
-    if (button && !button.disabled) activate(button.dataset.mistTleAction);
-  });
-  trigger.addEventListener('click', event => {
+  function toggleNavigation(event) {
     event.preventDefault(); event.stopPropagation();
-    const open = menu.hidden;
-    closeInfo();
-    if (!open) { closeMenu(); return; }
-    for (const button of menu.children) {
-      const action = button.dataset.mistTleAction;
-      const node = targets[action][1] && ownedButton(targets[action][1]);
-      button.disabled = action === 'info' ? !doc.querySelector('.tle-sidebar-info:not([hidden])') : !node || node.disabled || node.hidden;
+    if (!engine || engine.state?.destroyed) return;
+    closeSettings();
+    const hamburger = doc.getElementById('tle-mobile-hamburger');
+    if (media.matches || body.hasAttribute('data-tle-overlay')) {
+      collapseToolbar();
+      if (body.hasAttribute('data-tle-overlay') && hamburger) hamburger.click();
+      else { dockedMobileOpen = !dockedMobileOpen; if (dockedMobileOpen) closeNativePanels(); }
+    } else {
+      doc.querySelector('#tle-nav-entry > button')?.click();
     }
-    menu.hidden = false; trigger.setAttribute('aria-expanded', 'true'); fitMenu();
-    menu.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
-  });
+    schedule();
+  }
   function removeHooks(restore) {
     subscriptions.splice(0).forEach(off => { try { off?.(); } catch {} });
-    releaseHome(restore); closeMenu(); closeInfo();
-    panelClose?.remove(); panelClose = null; infoClose?.remove(); infoClose = null;
+    releaseHome(restore); panelClose?.remove(); panelClose = null;
+  }
+  function detach(restore) {
+    removeHooks(restore); paneObserver.disconnect(); holderObserver.disconnect();
+    if (attached) { setToolbarHost(null); attached = false; }
+    dock.remove(); header.remove(); holder = null; engine = null;
+    dockedMobileOpen = railWasOpen = false;
+    wasFloating = null;
+    for (const name of ['mist-tle', 'mist-tle-floating', 'mist-tle-nav-open', 'mist-tle-nav-closed', 'mist-tle-sheet-open']) flag(name, false);
+  }
+  function watchPanels() {
+    paneObserver.disconnect();
+    for (const panel of doc.querySelectorAll('#top-settings-holder > .drawer > .drawer-content, #tle-control-panel')) paneObserver.observe(panel, { attributes: true, attributeFilter: ['class', 'hidden'] });
   }
   function sync() {
     if (!alive) return;
-    const next = currentCore();
-    const enabled = next && next.ready !== false && next.state?.destroyed !== true && doc.getElementById('tle-nav-entry') && doc.getElementById('tle-core-style');
-    const bar = doc.getElementById('top-settings-holder');
-    if (!enabled || !bar) {
-      holderObserver.disconnect(); removeHooks(false); engine = null; holder = null; dock.hidden = true; dock.remove(); flag('mist-tle', false); return;
-    }
+    const next = currentCore(), bar = doc.getElementById('top-settings-holder');
+    const enabled = next && next.ready !== false && next.state?.destroyed !== true && doc.getElementById('tle-nav-entry') && doc.getElementById('tle-core-style') && bar;
+    if (!enabled) { detach(false); return; }
     if (next !== engine) {
       removeHooks(false); engine = next;
       for (const type of ['module:started', 'module:stopped', 'module:failed']) {
-        const off = engine.modules?.events?.on?.(type, payload => {
-          if ((payload?.id || payload?.moduleId) === 'gallery.home') schedule();
-        });
+        const off = engine.modules?.events?.on?.(type, payload => { if ((payload?.id || payload?.moduleId) === 'gallery.home') schedule(); });
         if (typeof off === 'function') subscriptions.push(off);
       }
     }
     if (bar !== holder) {
       holderObserver.disconnect(); holder = bar;
       holderObserver.observe(bar, { childList: true });
+      watchPanels();
     }
-    if (dock.parentElement !== holder) holder.insertBefore(dock, holder.querySelector('#mist-pacman'));
-    dock.hidden = false; flag('mist-tle', true);
+    if (!attached) {
+      body.append(header); flag('mist-tle', true); setToolbarHost(header); attached = true;
+    }
+    if (dock.parentElement !== header) header.insertBefore(dock, header.querySelector('#mist-pacman'));
     suspendHome();
+    const floating = media.matches || body.hasAttribute('data-tle-overlay');
+    if (!floating && wasFloating === true) expandToolbar();
+    if (floating && wasFloating === false) collapseToolbar();
+    wasFloating = floating;
+    const railOpen = floating ? (body.hasAttribute('data-tle-overlay') ? body.dataset.tleOverlay === 'open' : dockedMobileOpen) : true;
+    flag('mist-tle-floating', floating); flag('mist-tle-nav-open', railOpen); flag('mist-tle-nav-closed', !railOpen);
+    const sheetOpen = Boolean(doc.querySelector('#top-settings-holder > .drawer > .drawer-content.openDrawer, #tle-control-panel.openDrawer'));
+    flag('mist-tle-sheet-open', sheetOpen);
+    if (trigger.getAttribute('aria-expanded') !== String(railOpen)) trigger.setAttribute('aria-expanded', String(railOpen));
+    const label = floating ? (railOpen ? '收起TLE导航' : '展开TLE导航') : 'TLE设置（侧栏常驻）';
+    if (trigger.getAttribute('aria-label') !== label) { trigger.setAttribute('aria-label', label); trigger.title = label; }
+    railWasOpen = railOpen;
     const panel = doc.getElementById('tle-control-panel');
     if (panel && !panelClose?.isConnected) {
       panelClose = doc.createElement('button'); panelClose.type = 'button'; panelClose.className = 'mist-tle-panel-close'; panelClose.textContent = '×'; panelClose.setAttribute('aria-label', '关闭TLE设置');
-      panelClose.addEventListener('click', () => { if (isOpen(panel)) ownedButton(targets.engine[1])?.click(); trigger.focus({ preventScroll: true }); });
-      panel.prepend(panelClose);
+      panelClose.addEventListener('click', () => { if (isOpen(panel)) doc.querySelector('#tle-nav-entry > button')?.click(); trigger.focus({ preventScroll: true }); });
+      panel.prepend(panelClose); watchPanels();
     }
-    const station = doc.querySelector('.tle-sidebar-info');
-    if (station && !infoClose?.isConnected) {
-      infoClose = doc.createElement('button'); infoClose.type = 'button'; infoClose.className = 'mist-tle-panel-close'; infoClose.textContent = '×'; infoClose.setAttribute('aria-label', '关闭信息快切');
-      infoClose.addEventListener('click', closeInfo); station.prepend(infoClose);
-    }
-    fitMenu();
   }
-  function schedule() {
-    if (alive && !frame) frame = requestAnimationFrame(() => { frame = 0; sync(); });
-  }
+  function schedule() { if (alive && !frame) frame = requestAnimationFrame(() => { frame = 0; sync(); }); }
+  const paneObserver = new MutationObserver(schedule);
+  const holderObserver = new MutationObserver(() => { watchPanels(); schedule(); });
+  const bodyObserver = new MutationObserver(records => {
+    if (media.matches && railWasOpen && records.some(r => r.attributeName === 'data-tle-docked') && body.hasAttribute('data-tle-docked')) dockedMobileOpen = true;
+    schedule();
+  });
+  bodyObserver.observe(body, { attributes: true, attributeFilter: ['data-tle-nav', 'data-tle-overlay', 'data-tle-docked', 'class'] });
   const watched = '#top-settings-holder, #tle-control-panel, #tle-nav-entry, #tle-core-style, #freesia-gallery-home-style';
-  const structural = records => {
-    if (records.some(record => [...record.addedNodes, ...record.removedNodes].some(node => node.nodeType === 1 && (node.matches(watched) || node.querySelector(watched))))) schedule();
-  };
-  const bodyObserver = new MutationObserver(schedule);
-  bodyObserver.observe(body, { attributes: true, attributeFilter: ['data-tle-nav', 'class'] });
+  const structural = records => { if (records.some(record => [...record.addedNodes, ...record.removedNodes].some(node => node.nodeType === 1 && (node.matches(watched) || node.querySelector(watched))))) schedule(); };
   const pageObserver = new MutationObserver(structural); pageObserver.observe(body, { childList: true });
   const headObserver = new MutationObserver(structural); headObserver.observe(doc.head, { childList: true });
-  const holderObserver = new MutationObserver(schedule);
-  function press(event) {
+  // TLE closes every drawer found in a snapshot when returning to chat. Retire
+  // native sheets first so a stale toggle cannot reopen a different panel.
+  function onClick(event) {
+    if (!engine || !(event.target instanceof Element)) return;
     const target = event.target;
-    if (!engine || moving || !(target instanceof Element)) return;
-    if (!target.closest('#mist-tle-tools, #mist-tle-menu')) closeMenu();
-    if (!target.closest('.tle-sidebar-info, #mist-tle-menu, #mist-tle-tools, [data-tle-quick-panel]')) closeInfo();
-    const toggle = target.closest('#top-settings-holder > .drawer > .drawer-toggle');
-    if (toggle && !toggle.closest('#tle-organizer-entry')) closeOwnedPanels();
+    // Run before TLE's document capture handler treats this external entry as
+    // an outside click; otherwise an open rail closes and immediately reopens.
+    if (target.closest('#mist-tle-toggle')) { toggleNavigation(event); return; }
+    if (target.closest('#tle-chat-shortcut')) { closeSettings(); closeNativePanels(true); dockedMobileOpen = false; }
+    if (media.matches && dockedMobileOpen && target.closest('#top-settings-holder > .drawer > .drawer-toggle, .tle-drawer-label, #tle-nav-entry')) dockedMobileOpen = false;
+    if (dockedMobileOpen && !target.closest('#top-settings-holder, #mist-tle-tools, [data-tle-quick-panel], #tle-global-search-panel')) dockedMobileOpen = false;
+    schedule();
   }
-  function key(event) {
-    if (!engine || event.key !== 'Escape') return;
-    if (!menu.hidden) { event.preventDefault(); event.stopPropagation(); closeMenu(true); }
-    closeInfo();
+  function onKey(event) {
+    if (engine && event.key === 'Escape' && dockedMobileOpen) { dockedMobileOpen = false; schedule(); }
   }
-  window.addEventListener('mousedown', press, { capture: true, passive: true });
-  window.addEventListener('touchstart', press, { capture: true, passive: true });
-  window.addEventListener('click', press, true);
-  window.addEventListener('keydown', key, true);
-  window.addEventListener('resize', fitMenu, { passive: true });
-  window.visualViewport?.addEventListener('resize', fitMenu, { passive: true });
+  function onResize() { if (!media.matches) dockedMobileOpen = false; schedule(); }
+  window.addEventListener('click', onClick, true);
+  window.addEventListener('keydown', onKey, true);
+  window.addEventListener('resize', onResize, { passive: true });
+  media.addEventListener?.('change', onResize);
   sync();
   return () => {
     alive = false; if (frame) cancelAnimationFrame(frame);
-    bodyObserver.disconnect(); pageObserver.disconnect(); headObserver.disconnect(); holderObserver.disconnect();
-    removeHooks(true); engine = holder = null;
-    dock.remove(); menu.remove(); style.remove(); flag('mist-tle', false);
-    window.removeEventListener('mousedown', press, true); window.removeEventListener('touchstart', press, true); window.removeEventListener('click', press, true); window.removeEventListener('keydown', key, true);
-    window.removeEventListener('resize', fitMenu); window.visualViewport?.removeEventListener('resize', fitMenu);
+    bodyObserver.disconnect(); pageObserver.disconnect(); headObserver.disconnect();
+    closeRail(); detach(true); style.remove();
+    window.removeEventListener('click', onClick, true); window.removeEventListener('keydown', onKey, true);
+    window.removeEventListener('resize', onResize); media.removeEventListener?.('change', onResize);
   };
 }

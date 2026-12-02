@@ -3,7 +3,7 @@
   "loading_order": 100,
   "js": "index.js",
   "author": "60度",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "hooks": {
     "chatSurface": "registerChatSurface",
     "activate": "onActivate",

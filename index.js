@@ -1,4 +1,4 @@
-import { initTopbar } from './topbar.js?v=0.6.6';
+import { initTopbar } from './topbar.js?v=0.9.1';
 import { initLetter, registerLetterChatSurface } from './letter.js?v=0.7.1';
 import { initTeaHome } from './tea-home.js?v=0.9.0';
 import { initReception } from './reception.js';
@@ -7,8 +7,8 @@ import { initReading } from './reading.js?v=0.7.1';
 import { initBackground } from './background.js?v=0.6.6';
 import { migrateBackgrounds, backgroundFor } from './background-settings.js?v=0.6.6';
 import { initGalleryPanel } from './gallery-panel.js?v=0.6.6';
-import { VERSION, initRelease } from './releases.js?v=0.9.0';
-import { initTLE } from './tle.js?v=0.9.0';
+import { VERSION, initRelease } from './releases.js?v=0.9.1';
+import { initTLE } from './tle.js?v=0.9.1';
 import { initRedbird } from './redbird.js?v=0.7.3';
 import { initPalette } from './palette.js?v=0.8.2';
 import { readingMargins } from './palette-settings.js?v=0.8.2';
@@ -354,7 +354,7 @@ function begin() {
   readingMedia.addEventListener?.('change', onReadingViewportChange);
   const link = document.createElement('link');
   link.id = 'mist-theme-link'; link.rel = 'stylesheet';
-  link.href = new URL('./theme.css?v=0.9.0', import.meta.url).href;
+  link.href = new URL('./theme.css?v=0.9.1', import.meta.url).href;
   document.head.append(link);
   const canvas = document.createElement('div');
   canvas.id = 'mist-chat-canvas';
@@ -372,15 +372,19 @@ function begin() {
   makePanel();
   paletteView = initPalette({ settings, context, character, save, onChange: () => apply() });
   cleanupRedbird = initRedbird();
-  cleanupTLE = initTLE();
   window.addEventListener('resize', fitPanel, { passive: true });
   window.visualViewport?.addEventListener('resize', fitPanel, { passive: true });
   window.visualViewport?.addEventListener('scroll', fitPanel, { passive: true });
-  const bar = document.getElementById('top-settings-holder');
   barObserver = new MutationObserver(() => {
-    if (!bar.classList.contains('mist-collapsed')) togglePanel(false);
+    if (!cleanupTopbar.getHost().classList.contains('mist-collapsed')) togglePanel(false);
   });
-  barObserver.observe(bar, { attributes: true, attributeFilter: ['class'] });
+  const watchTopbar = host => {
+    cleanupTopbar.setHost(host);
+    barObserver.disconnect();
+    barObserver.observe(cleanupTopbar.getHost(), { attributes: true, attributeFilter: ['class'] });
+  };
+  barObserver.observe(cleanupTopbar.getHost(), { attributes: true, attributeFilter: ['class'] });
+  cleanupTLE = initTLE({ setToolbarHost: watchTopbar, collapseToolbar: () => cleanupTopbar.collapse(), expandToolbar: () => cleanupTopbar.expand(), closeSettings: () => togglePanel(false) });
   const chatChanged = (event_types || eventTypes)?.CHAT_CHANGED;
   listenChat = () => { apply(); cleanupLetter(); cleanupLetter = initLetter(letterEvents); };
   if (eventSource && chatChanged) eventSource.on(chatChanged, listenChat);

@@ -37,7 +37,7 @@ body.mist-ui-ready #top-bar {
   box-shadow: none !important;
   backdrop-filter: none !important;
 }
-body.mist-ui-ready #top-settings-holder {
+body.mist-ui-ready :is(#top-settings-holder, #mist-tle-topbar) {
   width: var(--sheldWidth) !important;
   max-width: 100dvw !important;
   height: var(--mist-nav-height) !important;
@@ -51,19 +51,19 @@ body.mist-ui-ready #top-settings-holder {
   background: var(--mist-bg) !important;
 }
 /* ===== 03. LINE ICONS ===== */
-body.mist-ui-ready #top-settings-holder > .drawer {
+body.mist-ui-ready :is(#top-settings-holder, #mist-tle-topbar) > .drawer {
   flex: 1 1 0;
   min-width: 0;
   height: var(--mist-nav-height);
 }
-body.mist-ui-ready #top-settings-holder > .drawer > .drawer-toggle {
+body.mist-ui-ready :is(#top-settings-holder, #mist-tle-topbar) > .drawer > .drawer-toggle {
   width: 100%;
   height: var(--mist-nav-height);
   display: flex;
   justify-content: center;
   align-items: center;
 }
-body.mist-ui-ready #top-settings-holder > .drawer > .drawer-toggle .drawer-icon {
+body.mist-ui-ready :is(#top-settings-holder, #mist-tle-topbar) > .drawer > .drawer-toggle .drawer-icon {
   display: flex !important;
   align-items: center;
   justify-content: center;
@@ -77,7 +77,7 @@ body.mist-ui-ready #top-settings-holder > .drawer > .drawer-toggle .drawer-icon 
   text-shadow: none !important;
   transition: color .2s ease, transform .2s ease;
 }
-body.mist-ui-ready #top-settings-holder > .drawer > .drawer-toggle .drawer-icon::before {
+body.mist-ui-ready :is(#top-settings-holder, #mist-tle-topbar) > .drawer > .drawer-toggle .drawer-icon::before {
   display: none !important;
 }
 .mist-line-icon {
@@ -90,7 +90,7 @@ body.mist-ui-ready #top-settings-holder > .drawer > .drawer-toggle .drawer-icon:
   stroke-linejoin: round;
   pointer-events: none;
 }
-body.mist-ui-ready #top-settings-holder .drawer-icon:hover {
+body.mist-ui-ready :is(#top-settings-holder, #mist-tle-topbar) .drawer-icon:hover {
   color: #BB9948 !important;
   transform: translateY(-1px);
 }
@@ -230,19 +230,19 @@ body.mist-ui-ready #top-settings-holder .drawer-icon:hover {
   border-bottom: 1.5px solid var(--mist-ink);
 }
 /* ===== 07. EXPAND / COLLAPSE ===== */
-body.mist-ui-ready #top-settings-holder.mist-collapsed > .drawer > .drawer-toggle {
+body.mist-ui-ready :is(#top-settings-holder, #mist-tle-topbar).mist-collapsed > .drawer > .drawer-toggle {
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;
 }
-body.mist-ui-ready #top-settings-holder.mist-collapsed #mist-pacman {
+body.mist-ui-ready :is(#top-settings-holder, #mist-tle-topbar).mist-collapsed #mist-pacman {
   display: none;
 }
-body.mist-ui-ready #top-settings-holder.mist-collapsed #mist-reveal {
+body.mist-ui-ready :is(#top-settings-holder, #mist-tle-topbar).mist-collapsed #mist-reveal {
   display: flex;
   animation: mist-title-enter .28s ease both;
 }
-body.mist-ui-ready #top-settings-holder.mist-collapsed #mist-reveal.mist-character {
+body.mist-ui-ready :is(#top-settings-holder, #mist-tle-topbar).mist-collapsed #mist-reveal.mist-character {
   display: block;
 }
 @keyframes mist-title-enter {
@@ -256,18 +256,18 @@ body.mist-ui-ready #top-settings-holder.mist-collapsed #mist-reveal.mist-charact
   }
 }
 /* ===== 08. EATING ANIMATION ===== */
-#top-settings-holder.mist-eating #mist-pacman {
+:is(#top-settings-holder, #mist-tle-topbar).mist-eating #mist-pacman {
   pointer-events: none;
   animation: mist-travel .56s linear both;
 }
-#top-settings-holder.mist-eating #mist-pacman::before {
+:is(#top-settings-holder, #mist-tle-topbar).mist-eating #mist-pacman::before {
   animation: mist-mouth .14s steps(2) infinite;
 }
-#top-settings-holder.mist-eating > .drawer > .drawer-toggle {
+:is(#top-settings-holder, #mist-tle-topbar).mist-eating > .drawer > .drawer-toggle {
   animation: mist-eaten .17s ease both;
   animation-delay: var(--mist-delay, 0ms);
 }
-#top-settings-holder.mist-opening > .drawer > .drawer-toggle {
+:is(#top-settings-holder, #mist-tle-topbar).mist-opening > .drawer > .drawer-toggle {
   animation: mist-icon-enter .24s ease both;
   animation-delay: var(--mist-open-delay, 0ms);
 }
@@ -435,7 +435,7 @@ body.mist-ui-ready #send_form :is(
 /* ===== 13. RESPONSIVE ===== */
 @media screen and (max-width: 1000px) {
   body.mist-ui-ready #top-bar,
-  body.mist-ui-ready #top-settings-holder {
+  body.mist-ui-ready :is(#top-settings-holder, #mist-tle-topbar) {
     width: 100dvw !important;
     max-width: 100dvw !important;
   }
@@ -444,14 +444,14 @@ body.mist-ui-ready #send_form :is(
   body.mist-ui-ready {
     --mist-nav-height: 34px;
   }
-  body.mist-ui-ready #top-settings-holder {
+  body.mist-ui-ready :is(#top-settings-holder, #mist-tle-topbar) {
     padding: 0 3px !important;
   }
   .mist-line-icon {
     width: 16px;
     height: 16px;
   }
-  body.mist-ui-ready #top-settings-holder > .drawer > .drawer-toggle .drawer-icon {
+  body.mist-ui-ready :is(#top-settings-holder, #mist-tle-topbar) > .drawer > .drawer-toggle .drawer-icon {
     width: 26px;
     height: 30px;
   }
@@ -487,11 +487,11 @@ body.mist-ui-ready #send_form :is(
 }
 /* ===== 14. REDUCED MOTION ===== */
 @media (prefers-reduced-motion: reduce) {
-  #top-settings-holder.mist-eating #mist-pacman,
-  #top-settings-holder.mist-eating #mist-pacman::before,
-  #top-settings-holder.mist-eating > .drawer > .drawer-toggle,
-  #top-settings-holder.mist-opening > .drawer > .drawer-toggle,
-  #top-settings-holder.mist-collapsed #mist-reveal {
+  :is(#top-settings-holder, #mist-tle-topbar).mist-eating #mist-pacman,
+  :is(#top-settings-holder, #mist-tle-topbar).mist-eating #mist-pacman::before,
+  :is(#top-settings-holder, #mist-tle-topbar).mist-eating > .drawer > .drawer-toggle,
+  :is(#top-settings-holder, #mist-tle-topbar).mist-opening > .drawer > .drawer-toggle,
+  :is(#top-settings-holder, #mist-tle-topbar).mist-collapsed #mist-reveal {
     animation: none !important;
   }
 }
@@ -1193,7 +1193,7 @@ body.mist-ui-ready #chat .mist-tea-empty {
   font-size: 13px;
 }
 /* ===== 16.11 COLLAPSED TOP BAR ===== */
-body.mist-ui-ready:has(#chat .welcomePanel.mist-tea-ready) #top-settings-holder.mist-collapsed #mist-reveal {
+body.mist-ui-ready:has(#chat .welcomePanel.mist-tea-ready) :is(#top-settings-holder, #mist-tle-topbar).mist-collapsed #mist-reveal {
   left: calc(10px + clamp(12px, 3vw, 30px)) !important;
 }
 /* ===== 16.12 RESPONSIVE ===== */
@@ -1301,7 +1301,7 @@ body.mist-ui-ready:has(#chat .welcomePanel.mist-tea-ready) #top-settings-holder.
   }
 }
 @media screen and (max-width: 600px) {
-  body.mist-ui-ready:has(#chat .welcomePanel.mist-tea-ready) #top-settings-holder.mist-collapsed #mist-reveal {
+  body.mist-ui-ready:has(#chat .welcomePanel.mist-tea-ready) :is(#top-settings-holder, #mist-tle-topbar).mist-collapsed #mist-reveal {
     left: calc(8px + clamp(12px, 3vw, 30px)) !important;
   }
 }
@@ -4902,7 +4902,7 @@ body.mist-ui-ready.mist-night {
   color: var(--mist-ink) !important;
   color-scheme: dark;
 }
-body.mist-ui-ready.mist-night :is(#chat, #sheld, #send_form, #form_sheld, #top-bar, #top-settings-holder,
+body.mist-ui-ready.mist-night :is(#chat, #sheld, #send_form, #form_sheld, #top-bar, :is(#top-settings-holder, #mist-tle-topbar),
   .drawer-content, .popup, .wide100p, #ai-config-button .drawer-content,
   #sys-settings-button .drawer-content, #WI-SP-button .drawer-content) {
   background-color: var(--mist-bg) !important;
@@ -5011,11 +5011,11 @@ body.mist-paper-texture:not(.mist-night) #mist-chat-canvas::before {
   }
 }
 body.mist-ui-ready.mist-chat-image:not(:has(#chat .welcomePanel)) :is(
-  #top-bar, #top-settings-holder, #sheld, #chat, #form_sheld,
+  #top-bar, :is(#top-settings-holder, #mist-tle-topbar), #sheld, #chat, #form_sheld,
   #send_form, #nonQRFormItems, #leftSendForm, #rightSendForm, #send_textarea
 ),
 body.mist-ui-ready.mist-paper-texture:not(.mist-night):not(:has(#chat .welcomePanel)) :is(
-  #top-bar, #top-settings-holder, #sheld, #chat, #form_sheld,
+  #top-bar, :is(#top-settings-holder, #mist-tle-topbar), #sheld, #chat, #form_sheld,
   #send_form, #nonQRFormItems, #leftSendForm, #rightSendForm, #send_textarea
 ) {
   background: transparent !important;
@@ -5247,8 +5247,8 @@ body.mist-ui-ready.mist-night #dialogue_popup_controls :is(#dialogue_popup_ok, #
 }
 /* The four bars belong to the collapsed top bar, beside the character name. */
 body.mist-ui-ready #top-bar,
-body.mist-ui-ready #top-settings-holder { overflow: visible !important; }
-body.mist-ui-ready #top-settings-holder { position: relative !important; }
+body.mist-ui-ready :is(#top-settings-holder, #mist-tle-topbar) { overflow: visible !important; }
+body.mist-ui-ready :is(#top-settings-holder, #mist-tle-topbar) { position: relative !important; }
 #mist-shortcuts {
   display: none;
   position: absolute;
@@ -5258,9 +5258,9 @@ body.mist-ui-ready #top-settings-holder { position: relative !important; }
   color: var(--mist-ink);
   font-family: var(--mainFontFamily, serif);
 }
-body.mist-ui-ready #top-settings-holder.mist-collapsed #mist-shortcuts { display: block; }
-body.mist-ui-ready #top-settings-holder.mist-collapsed #mist-reveal { max-width: calc(100% - 64px); }
-body.mist-ui-ready #top-settings-holder.mist-collapsed #mist-reveal.mist-character { width: min(440px, calc(100% - 64px)); }
+body.mist-ui-ready :is(#top-settings-holder, #mist-tle-topbar).mist-collapsed #mist-shortcuts { display: block; }
+body.mist-ui-ready :is(#top-settings-holder, #mist-tle-topbar).mist-collapsed #mist-reveal { max-width: calc(100% - 64px); }
+body.mist-ui-ready :is(#top-settings-holder, #mist-tle-topbar).mist-collapsed #mist-reveal.mist-character { width: min(440px, calc(100% - 64px)); }
 #mist-shortcuts .mist-bars { display: flex; align-items: flex-start; gap: 0; }
 #mist-shortcuts .mist-bars button {
   display: flex !important;
@@ -5740,7 +5740,7 @@ body.mist-ui-ready.rbt-shell.mist-redbird {
   --topBarBlockSize: var(--rbt-nav-h);
 }
 body.mist-ui-ready.rbt-shell.mist-redbird #top-bar:not(#rbt-a):not(#rbt-b),
-body.mist-ui-ready.rbt-shell.mist-redbird #top-settings-holder {
+body.mist-ui-ready.rbt-shell.mist-redbird :is(#top-settings-holder, #mist-tle-topbar) {
   position: fixed !important;
   top: var(--mist-shell-top) !important;
   left: var(--rbt-L, 0px) !important;
@@ -5755,20 +5755,20 @@ body.mist-ui-ready.rbt-shell.mist-redbird #top-settings-holder {
   background: var(--mist-bg) !important;
 }
 body.mist-ui-ready.rbt-shell.mist-redbird #top-bar { pointer-events: none !important; }
-body.mist-ui-ready.rbt-shell.mist-redbird #top-settings-holder {
+body.mist-ui-ready.rbt-shell.mist-redbird :is(#top-settings-holder, #mist-tle-topbar) {
   pointer-events: auto !important;
   padding: 0 82px 0 5px !important;
   z-index: 3005;
 }
-body.mist-ui-ready.rbt-shell.mist-redbird #top-settings-holder:not(.mist-collapsed) > .drawer > .drawer-toggle:not(#rbt-a):not(#rbt-b) {
+body.mist-ui-ready.rbt-shell.mist-redbird :is(#top-settings-holder, #mist-tle-topbar):not(.mist-collapsed) > .drawer > .drawer-toggle:not(#rbt-a):not(#rbt-b) {
   display: flex !important;
   pointer-events: auto !important;
 }
-body.mist-ui-ready.rbt-shell.mist-redbird #top-settings-holder > .drawer {
+body.mist-ui-ready.rbt-shell.mist-redbird :is(#top-settings-holder, #mist-tle-topbar) > .drawer {
   height: 100%;
   pointer-events: none !important;
 }
-body.mist-ui-ready.rbt-shell.mist-redbird #top-settings-holder .drawer-content.openDrawer { pointer-events: auto !important; }
+body.mist-ui-ready.rbt-shell.mist-redbird :is(#top-settings-holder, #mist-tle-topbar) .drawer-content.openDrawer { pointer-events: auto !important; }
 /* Retain our close heading until RedBird has installed its own close control. */
 body.mist-ui-ready.rbt-shell.mist-redbird .drawer-content:has(> .rbt-sheet-head) > .mist-native-drawer-heading { display: none !important; }
 body.mist-ui-ready.rbt-shell.mist-redbird #sheld {
@@ -5878,8 +5878,8 @@ body.mist-ui-ready.rbt-shell.mist-redbird .rbt-nav :is(.rbt-gbtn, .rbt-icon-btn,
 body.mist-ui-ready.rbt-shell.mist-redbird.mist-collapsed #mist-rbt-island {
   right: calc(var(--rbt-R, 0px) + 66px);
 }
-body.mist-ui-ready.rbt-shell.mist-redbird #top-settings-holder.mist-collapsed #mist-reveal,
-body.mist-ui-ready.rbt-shell.mist-redbird #top-settings-holder.mist-collapsed #mist-reveal.mist-character {
+body.mist-ui-ready.rbt-shell.mist-redbird :is(#top-settings-holder, #mist-tle-topbar).mist-collapsed #mist-reveal,
+body.mist-ui-ready.rbt-shell.mist-redbird :is(#top-settings-holder, #mist-tle-topbar).mist-collapsed #mist-reveal.mist-character {
   max-width: calc(100% - 152px);
   width: min(440px, calc(100% - 152px));
 }
@@ -5890,7 +5890,7 @@ body.mist-ui-ready.rbt-shell.mist-redbird .rbt-nav-phone .rbt-nav-title {
 @media (max-width: 1000px) {
   /* All phone sheets share the toolbar's lower edge. Native drawer IDs are
      also used by RedBird's geometry rules; match that specificity explicitly. */
-  body.mist-ui-ready.rbt-shell.mist-redbird #top-settings-holder > .drawer > :is(
+  body.mist-ui-ready.rbt-shell.mist-redbird :is(#top-settings-holder, #mist-tle-topbar) > .drawer > :is(
     #left-nav-panel, #PersonaManagement, #rm_extensions_block, #right-nav-panel,
     #WorldInfo, #rm_api_block, #user-settings-block, #Backgrounds,
     #AdvancedFormatting, .rbt-ext-drawer
