@@ -7,10 +7,10 @@ import { initReading } from './reading.js?v=0.7.1';
 import { initBackground } from './background.js?v=0.6.6';
 import { migrateBackgrounds, backgroundFor } from './background-settings.js?v=0.6.6';
 import { initGalleryPanel } from './gallery-panel.js?v=0.6.6';
-import { VERSION, initRelease } from './releases.js?v=0.8.1';
+import { VERSION, initRelease } from './releases.js?v=0.8.2';
 import { initRedbird } from './redbird.js?v=0.7.3';
-import { initPalette } from './palette.js?v=0.8.1';
-import { readingMargins } from './palette-settings.js?v=0.8.0';
+import { initPalette } from './palette.js?v=0.8.2';
+import { readingMargins } from './palette-settings.js?v=0.8.2';
 
 const KEY = 'manbei_shoutie';
 const DEFAULT = Object.freeze({
@@ -352,7 +352,7 @@ function begin() {
   readingMedia.addEventListener?.('change', onReadingViewportChange);
   const link = document.createElement('link');
   link.id = 'mist-theme-link'; link.rel = 'stylesheet';
-  link.href = new URL('./theme.css?v=0.8.0', import.meta.url).href;
+  link.href = new URL('./theme.css?v=0.8.2', import.meta.url).href;
   document.head.append(link);
   const canvas = document.createElement('div');
   canvas.id = 'mist-chat-canvas';

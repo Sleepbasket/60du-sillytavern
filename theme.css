@@ -5285,8 +5285,8 @@ body.mist-ui-ready.mist-night #mist-shortcuts .mist-bars span { background: var(
 body.mist-ui-ready.mist-night #mist-shortcuts .mist-bars button:hover span,
 body.mist-ui-ready.mist-night #mist-shortcuts .mist-bars button:focus-visible span { background: var(--mist-shortcut-hover, #C5AD8B); }
 #mist-shortcuts #mist-panel {
-  --mist-range-track: #C8BCA9;
-  --mist-range-thumb: #826448;
+  --mist-range-track: var(--mist-own-track, #C8BCA9);
+  --mist-range-thumb: var(--mist-own-accent, #826448);
   position: absolute;
   top: calc(var(--mist-nav-height) + 4px);
   right: 0;
@@ -5297,8 +5297,8 @@ body.mist-ui-ready.mist-night #mist-shortcuts .mist-bars button:focus-visible sp
   overflow: hidden;
   box-sizing: border-box;
   padding: 0;
-  background: #F8F7F1 !important;
-  color: #38352F !important;
+  background: var(--mist-own-bg, #F8F7F1) !important;
+  color: var(--mist-own-text, #38352F) !important;
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -5320,11 +5320,11 @@ body.mist-ui-ready.mist-night #mist-shortcuts .mist-bars button:focus-visible sp
   scroll-padding-bottom: max(16px, env(safe-area-inset-bottom));
 }
 #mist-shortcuts #mist-panel strong { font-weight: 600; }
-#mist-shortcuts #mist-panel small { display: block; margin: 4px 0; color: #817769 !important; }
+#mist-shortcuts #mist-panel small { display: block; margin: 4px 0; color: var(--mist-own-muted, #817769) !important; }
 #mist-shortcuts #mist-panel .mist-section {
   margin-top: 12px;
   padding: 12px;
-  background: #F0EBE3 !important;
+  background: var(--mist-own-soft, #F0EBE3) !important;
   border: 0 !important;
   box-shadow: none !important;
 }
@@ -5372,7 +5372,7 @@ body.mist-ui-ready.mist-night #mist-shortcuts .mist-bars button:focus-visible sp
   position: relative;
   width: 34px !important;
   height: 18px !important;
-  background: #C8BCA9 !important;
+  background: var(--mist-own-track, #C8BCA9) !important;
   border: 0 !important;
   border-radius: 9px !important;
   box-shadow: none !important;
@@ -5385,12 +5385,12 @@ body.mist-ui-ready.mist-night #mist-shortcuts .mist-bars button:focus-visible sp
   left: 3px;
   width: 12px;
   height: 12px;
-  background: #F8F7F1;
+  background: var(--mist-own-toggle-thumb, #F8F7F1);
   border-radius: 50%;
   transition: transform .15s ease;
 }
-#mist-shortcuts #mist-panel input[type="checkbox"]:checked { background: #826448 !important; }
-#mist-shortcuts #mist-panel input[type="checkbox"]:checked::before { transform: translateX(16px); }
+#mist-shortcuts #mist-panel input[type="checkbox"]:checked { background: var(--mist-own-accent, #826448) !important; }
+#mist-shortcuts #mist-panel input[type="checkbox"]:checked::before { transform: translateX(16px); background: var(--mist-own-check-ink, #F8F7F1); }
 #mist-shortcuts #mist-panel select {
   -webkit-appearance: none !important;
   appearance: none !important;
@@ -5401,10 +5401,10 @@ body.mist-ui-ready.mist-night #mist-shortcuts .mist-bars button:focus-visible sp
   padding: 5px 30px 5px 9px !important;
   font-size: 13px !important;
   line-height: 1.4 !important;
-  color: #38352F !important;
-  -webkit-text-fill-color: #38352F !important;
-  background-color: #E7DECF !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23826448' stroke-width='1.5'/%3E%3C/svg%3E") !important;
+  color: var(--mist-own-text, #38352F) !important;
+  -webkit-text-fill-color: var(--mist-own-text, #38352F) !important;
+  background-color: var(--mist-own-field, #E7DECF) !important;
+  background-image: var(--mist-own-select-arrow, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23826448' stroke-width='1.5'/%3E%3C/svg%3E")) !important;
   background-repeat: no-repeat !important;
   background-position: right 10px center !important;
   background-size: 11px 8px !important;
@@ -5419,20 +5419,20 @@ body.mist-ui-ready.mist-night #mist-shortcuts .mist-bars button:focus-visible sp
   padding: 5px 9px !important;
   font-size: 13px !important;
   line-height: 20px !important;
-  background: #E7DECF !important;
+  background: var(--mist-own-field, #E7DECF) !important;
   color: inherit !important;
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   cursor: pointer;
 }
-#mist-shortcuts #mist-panel button:not(.mist-close):hover { background: #D8CBB9 !important; }
+#mist-shortcuts #mist-panel button:not(.mist-close):hover { background: var(--mist-own-hover, #D8CBB9) !important; }
 #mist-shortcuts #mist-panel .mist-close { padding: 0 2px; border: 0 !important; background: transparent !important; color: inherit !important; font-size: 21px; cursor: pointer; }
 #mist-shortcuts #mist-panel button:disabled { opacity: .45; cursor: not-allowed; }
-#mist-shortcuts #mist-panel .mist-upload { justify-content: center; min-height: 30px; padding: 5px 9px; background: #E7DECF; font-size: 13px !important; line-height: 20px; cursor: pointer; }
+#mist-shortcuts #mist-panel .mist-upload { justify-content: center; min-height: 30px; padding: 5px 9px; background: var(--mist-own-field, #E7DECF); font-size: 13px !important; line-height: 20px; cursor: pointer; }
 #mist-shortcuts #mist-panel .mist-upload input { max-width: 180px; font-size: 11px; }
-#mist-shortcuts #mist-panel .mist-upload input::file-selector-button { border: 0; background: #D8CBB9; color: #38352F; padding: 4px 6px; font-size: 13px; }
-#mist-shortcuts #mist-panel :is(input, select, button):focus-visible { outline: 2px solid #9C815D !important; outline-offset: 2px; }
+#mist-shortcuts #mist-panel .mist-upload input::file-selector-button { border: 0; background: var(--mist-own-hover, #D8CBB9); color: var(--mist-own-text, #38352F); padding: 4px 6px; font-size: 13px; }
+#mist-shortcuts #mist-panel :is(input, select, button):focus-visible { outline: 2px solid var(--mist-own-accent, #9C815D) !important; outline-offset: 2px; }
 #mist-shortcuts #mist-panel input[type="range"]:focus {
   outline: none !important;
   background: transparent !important;
@@ -5447,19 +5447,21 @@ body.mist-night #mist-shortcuts #mist-panel input[type="range"]:active { --mist-
 @media (hover: none) and (pointer: coarse) {
   #mist-shortcuts #mist-panel input[type="range"]:focus-visible { outline: none !important; }
 }
-body.mist-night #mist-shortcuts #mist-panel { background: #282925 !important; color: #E5DED2 !important; }
-body.mist-night #mist-shortcuts #mist-panel .mist-section { background: #34352F !important; }
-body.mist-night #mist-shortcuts #mist-panel small { color: #B8AFA2 !important; }
-body.mist-night #mist-shortcuts #mist-panel select { background-color: #44443C !important; color: #E5DED2 !important; -webkit-text-fill-color: #E5DED2 !important; }
+body.mist-night #mist-shortcuts #mist-panel { background: var(--mist-own-bg, #282925) !important; color: var(--mist-own-text, #E5DED2) !important; }
+body.mist-night #mist-shortcuts #mist-panel .mist-section { background: var(--mist-own-soft, #34352F) !important; }
+body.mist-night #mist-shortcuts #mist-panel small { color: var(--mist-own-muted, #B8AFA2) !important; }
+body.mist-night #mist-shortcuts #mist-panel select { background-color: var(--mist-own-field, #44443C) !important; color: var(--mist-own-text, #E5DED2) !important; -webkit-text-fill-color: var(--mist-own-text, #E5DED2) !important; }
 body.mist-night #mist-shortcuts #mist-panel button:not(.mist-close),
-body.mist-night #mist-shortcuts #mist-panel .mist-upload { background: #44443C !important; }
-body.mist-night #mist-shortcuts #mist-panel button:not(.mist-close):hover { background: #525146 !important; }
+body.mist-night #mist-shortcuts #mist-panel .mist-upload { background: var(--mist-own-field, #44443C) !important; }
+body.mist-night #mist-shortcuts #mist-panel button:not(.mist-close):hover { background: var(--mist-own-hover, #525146) !important; }
 body.mist-night #mist-shortcuts #mist-panel {
-  --mist-range-track: #655E52;
-  --mist-range-thumb: #B39A79;
+  --mist-range-track: var(--mist-own-track, #655E52);
+  --mist-range-thumb: var(--mist-own-accent, #B39A79);
 }
-body.mist-night #mist-shortcuts #mist-panel .mist-upload input::file-selector-button { background: #575144; color: #E5DED2; }
+body.mist-night #mist-shortcuts #mist-panel .mist-upload input::file-selector-button { background: var(--mist-own-hover, #575144); color: var(--mist-own-text, #E5DED2); }
 
+#mist-shortcuts #mist-panel .mist-upload:hover { background: var(--mist-own-hover, #D8CBB9) !important; }
+body.mist-night #mist-shortcuts #mist-panel .mist-upload:hover { background: var(--mist-own-hover, #525146) !important; }
 /* The native theme file actions do not apply to the extension theme. */
 body.mist-ui-ready #UI-presets-block [aria-disabled="true"] {
   opacity: .45 !important;
@@ -5475,7 +5477,7 @@ body.mist-ui-ready #UI-presets-block [aria-disabled="true"] {
   display: inline-flex; align-items: center; justify-content: center;
   width: 24px; min-height: 24px !important; height: 24px;
   margin: 0; padding: 2px !important; background: transparent !important;
-  color: var(--mist-muted) !important;
+  color: var(--mist-own-muted, var(--mist-muted)) !important;
 }
 body.mist-ui-ready #mist-shortcuts #mist-panel header button.mist-icon-button,
 body.mist-ui-ready #mist-shortcuts #mist-panel header button.mist-icon-button:is(:hover, :focus, :active),
@@ -5510,11 +5512,11 @@ body.mist-ui-ready.mist-night #mist-shortcuts #mist-panel header button.mist-ico
 #mist-shortcuts #mist-panel input[type="number"] {
   width: 92px; min-width: 0; height: 30px; box-sizing: border-box; padding: 4px 8px;
   border: 0 !important; border-radius: 0; box-shadow: none !important;
-  background: #E7DECF !important; color: #38352F !important;
+  background: var(--mist-own-field, #E7DECF) !important; color: var(--mist-own-text, #38352F) !important; -webkit-text-fill-color: currentColor !important;
   font: inherit !important; text-align: right;
 }
 body.mist-night #mist-shortcuts #mist-panel input[type="number"] {
-  background: #44443C !important; color: #E5DED2 !important; color-scheme: dark;
+  background: var(--mist-own-field, #44443C) !important; color: var(--mist-own-text, #E5DED2) !important; -webkit-text-fill-color: currentColor !important; color-scheme: dark;
 }
 #mist-shortcuts #mist-panel .mist-background-section > label > select,
 #mist-shortcuts #mist-panel .mist-image-adjustments > label > select {
@@ -5530,10 +5532,10 @@ body.mist-night #mist-shortcuts #mist-panel input[type="number"] {
   scroll-snap-align: start; background: transparent !important; opacity: .72;
 }
 #mist-shortcuts #mist-panel .mist-gallery .mist-gallery-item[aria-pressed="true"] {
-  background: #E0D4C2 !important; opacity: 1;
+  background: var(--mist-own-selected, #E0D4C2) !important; opacity: 1;
 }
 body.mist-night #mist-shortcuts #mist-panel .mist-gallery .mist-gallery-item[aria-pressed="true"] {
-  background: #575144 !important;
+  background: var(--mist-own-selected, #575144) !important;
 }
 #mist-shortcuts #mist-panel .mist-gallery-item img {
   display: block; width: 57px; height: 55px; object-fit: cover; border-radius: 0; filter: none;

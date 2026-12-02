@@ -18,7 +18,7 @@ export function defaultPalette(mode = 'day', tint = true) {
     body: color('#38352F'), quote: color('#826448'), decoration: color('#9C815D', 12), index: color('#80694D'),
     signature: color('#80694D'), signatureBg: color('#AE926C', 14), meta: color('#958671'), controls: color('#80694D'),
     panelBg: color('#F8F7F1'), panelText: color('#38352F'), panelAccent: color('#9C815D'), panelEye: color('#25231E')
-  }, style: tint ? 'tint' : 'none', markerHeight: 38, underline: 'solid', underlineOffset: 2, dashGap: 3,
+  }, link: false, style: tint ? 'tint' : 'none', markerHeight: 38, underline: 'solid', underlineOffset: 2, dashGap: 3,
     decorationAlpha: { none: night ? 15 : 12, tint: night ? 15 : 12, underline: 75, marker: 30 } };
 }
 export function parseColor(raw) {
@@ -37,8 +37,9 @@ export function parseColor(raw) {
   return { hex: '#' + rgb.map(n => n.toString(16).padStart(2, '0')).join('').toUpperCase(),
     ...(match[4] === undefined ? {} : { alpha: Math.round(Number(match[4]) * 100) }) };
 }
-function normalizeMode(input, mode, tint) {
+function normalizeMode(input, mode, tint, linked = false) {
   const result = defaultPalette(mode, tint);
+  result.link = typeof input?.link === 'boolean' ? input.link : linked;
   for (const key of Object.keys(COLOR_LABELS)) {
     const source = input?.colors?.[key];
     const parsed = parseColor(source?.hex);
@@ -58,18 +59,24 @@ function normalizeMode(input, mode, tint) {
 export function paletteState(settings) {
   if (settings.palettes && validated.has(settings.palettes)) return settings.palettes;
   const old = settings.palettes;
-  const result = { version: 1, base: { day: defaultPalette('day', settings.quoteTint !== false), night: defaultPalette('night', settings.quoteTint !== false) },
+  const result = { version: 1, revision: 2, base: { day: defaultPalette('day', settings.quoteTint !== false), night: defaultPalette('night', settings.quoteTint !== false) },
     schemes: Object.create(null), bindings: Object.create(null) };
   if (old?.version === 1) {
     for (const mode of ['day', 'night']) result.base[mode] = normalizeMode(old.base?.[mode], mode, settings.quoteTint !== false);
     for (const [id, scheme] of Object.entries(old.schemes || {})) {
       if (!/^palette-[a-z\d-]+$/i.test(id) || !scheme || typeof scheme !== 'object') continue;
-      result.schemes[id] = { name: String(scheme.name || '未命名方案').slice(0, 40), link: scheme.link === true,
-        day: normalizeMode(scheme.day, 'day', true), night: normalizeMode(scheme.night, 'night', true) };
+      result.schemes[id] = { name: String(scheme.name || '未命名方案').slice(0, 40),
+        day: normalizeMode(scheme.day, 'day', true, scheme.link === true), night: normalizeMode(scheme.night, 'night', true, scheme.link === true) };
+      if (old.revision !== 2) repairGeneratedSignature(result.schemes[id]);
     }
     for (const [avatar, binding] of Object.entries(old.bindings || {})) {
       const ids = [...new Set((Array.isArray(binding?.schemes) ? binding.schemes : []).filter(id => own(result.schemes, id)))];
-      result.bindings[avatar] = { schemes: ids, active: ids.includes(binding?.active) ? binding.active : '' };
+      const active = {};
+      for (const mode of ['day', 'night']) {
+        const id = typeof binding?.active === 'string' ? binding.active : binding?.active?.[mode];
+        active[mode] = ids.includes(id) ? id : '';
+      }
+      result.bindings[avatar] = { schemes: ids, active };
     }
   }
   settings.palettes = result;
@@ -79,27 +86,29 @@ export function paletteState(settings) {
 export function activePalette(settings, avatar) {
   const state = paletteState(settings);
   const binding = avatar && own(state.bindings, avatar) ? state.bindings[avatar] : null;
-  const scheme = binding?.active && own(state.schemes, binding.active) ? state.schemes[binding.active] : null;
-  return { id: scheme ? binding.active : '', scheme, mode: (scheme || state.base)[settings.night ? 'night' : 'day'] };
+  const mode = settings.night ? 'night' : 'day', id = binding?.active?.[mode];
+  const scheme = id && own(state.schemes, id) ? state.schemes[id] : null;
+  return { id: scheme ? id : '', scheme, mode: (scheme || state.base)[mode] };
 }
-export function bindPalette(state, avatar, id) {
+export function bindPalette(state, avatar, id, mode) {
   if (!avatar) return;
-  const binding = own(state.bindings, avatar) ? state.bindings[avatar] : { schemes: [], active: '' };
+  if (!['day', 'night'].includes(mode)) return;
+  const binding = own(state.bindings, avatar) ? state.bindings[avatar] : { schemes: [], active: { day: '', night: '' } };
   if (id && !own(state.schemes, id)) return;
   if (id && !binding.schemes.includes(id)) binding.schemes.push(id);
-  binding.active = id;
+  binding.active[mode] = id;
   state.bindings[avatar] = binding;
 }
 export function deletePalette(state, id) {
   delete state.schemes[id];
   for (const binding of Object.values(state.bindings)) {
     binding.schemes = binding.schemes.filter(key => key !== id);
-    if (binding.active === id) binding.active = '';
+    for (const mode of ['day', 'night']) if (binding.active[mode] === id) binding.active[mode] = '';
   }
 }
 export function createPalette(settings, name = '新配色') {
   const base = paletteState(settings).base;
-  return { name, link: false, day: clone(base.day), night: clone(base.night) };
+  return { name, day: clone(base.day), night: clone(base.night) };
 }
 export function rgba(value) {
   const n = parseInt(value.hex.slice(1), 16);
@@ -132,10 +141,35 @@ function readable(hex, background, target = 4.5) {
   }
   return mixColor(hex, end, high);
 }
+function signaturePaper(seed, mode) {
+  const night = mode === 'night', alpha = night ? 22 : 16;
+  const backgrounds = night ? ['#242522'] : ['#F8F7F1', '#F0EBE3'];
+  const visible = hex => backgrounds.every(bg => contrastRatio(mixColor(bg, hex, alpha / 100), bg) >= 1.12);
+  if (visible(seed)) return color(seed, alpha);
+  const tone = readable(seed, backgrounds[0]);
+  let low = 0, high = 1;
+  for (let i = 0; i < 16; i++) {
+    const mid = (low + high) / 2;
+    if (visible(mixColor(seed, tone, mid))) high = mid;
+    else low = mid;
+  }
+  return color(mixColor(seed, tone, high), alpha);
+}
+function repairGeneratedSignature(scheme) {
+  // Recognize the old generator's paired colors once; leave custom stamps alone.
+  const seed = scheme.day.colors.signatureBg.hex;
+  if (scheme.day.colors.signatureBg.alpha !== 16 || scheme.night.colors.signatureBg.alpha !== 22 || scheme.night.colors.signatureBg.hex !== seed) return;
+  for (const mode of ['day', 'night']) {
+    const c = scheme[mode].colors, bg = mode === 'night' ? '#242522' : '#F8F7F1';
+    const accent = readable(seed, bg), meta = readable(mixColor(seed, mode === 'night' ? '#B8AFA2' : '#817769', .75), bg);
+    if (c.index.hex !== accent || c.controls.hex !== accent || c.meta.hex !== meta || [c.index, c.controls, c.meta].some(value => value.alpha !== 100)) return;
+  }
+  scheme.day.colors.signatureBg = signaturePaper(seed, 'day');
+}
 export function generatePalette(primary, secondary = primary, appearance = null) {
   const first = parseColor(primary)?.hex, second = parseColor(secondary)?.hex;
   if (!first || !second) throw new Error('请填写有效的主色与辅助色。');
-  const scheme = { name: '自动配色', link: false };
+  const scheme = { name: '自动配色' };
   for (const mode of ['day', 'night']) {
     const night = mode === 'night', bg = night ? '#242522' : '#F8F7F1';
     const p = defaultPalette(mode), c = p.colors;
@@ -146,8 +180,9 @@ export function generatePalette(primary, secondary = primary, appearance = null)
     c.body = color(readable(mixColor(first, night ? '#E5DED2' : '#38352F', .90), bg, 7));
     c.quote = color(readable(readable(first, fill), bg));
     c.decoration = color(style === 'underline' ? c.quote.hex : decorationHue, alpha);
-    c.index = color(readable(second, bg)); c.signature = color(readable(readable(second, mixColor(bg, second, night ? .22 : .16)), bg));
-    c.signatureBg = color(second, night ? 22 : 16);
+    c.index = color(readable(second, bg));
+    c.signatureBg = signaturePaper(second, mode);
+    c.signature = color(readable(readable(second, mixColor(bg, c.signatureBg.hex, c.signatureBg.alpha / 100)), bg));
     c.meta = color(readable(mixColor(second, night ? '#B8AFA2' : '#817769', .75), bg));
     c.controls = color(readable(second, bg));
     c.panelBg = color(mixColor(night ? '#282925' : '#F8F7F1', first, .05));

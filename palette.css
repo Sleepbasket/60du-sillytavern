@@ -36,8 +36,7 @@ body.mist-ui-ready.mist-custom-margins #chat > .mes.mist-letter[is_user="true"] 
   font-family: var(--mainFontFamily, serif); font-size: 14px; line-height: 1.5;
 }
 #mist-palette-overlay[hidden], #mist-palette-overlay #mist-palette-dialog [hidden] { display: none !important; }
-#mist-palette-overlay #mist-palette-dialog * { box-sizing: border-box; -webkit-text-fill-color: currentColor !important; text-shadow: none !important; }
-#mist-palette-overlay #mist-palette-dialog :is(button,input,select,label,small,span,p,h2,h3,q,time,div) { color: inherit !important; }
+#mist-palette-overlay #mist-palette-dialog * { box-sizing: border-box; color: inherit !important; -webkit-text-fill-color: currentColor !important; text-shadow: none !important; }
 #mist-palette-overlay #mist-palette-dialog {
   display: block !important; position: relative !important;
   width: min(730px, 100%) !important; max-width: 100% !important; min-width: 0 !important;
@@ -60,11 +59,11 @@ body.mist-ui-ready.mist-custom-margins #chat > .mes.mist-letter[is_user="true"] 
 #mist-palette-overlay #mist-palette-dialog .mp-header { top: 0; }
 #mist-palette-overlay #mist-palette-dialog .mp-footer { bottom: 0; }
 #mist-palette-overlay #mist-palette-dialog .mp-header > div { display: flex; align-items: baseline; gap: 14px; }
-#mist-palette-overlay #mist-palette-dialog .mp-brand { font-family: 'Iowan Old Style','STKaiti','KaiTi',serif; font-size: 22px; }
+#mist-palette-overlay #mist-palette-dialog .mp-brand { font-family: inherit; font-size: 22px; font-weight: 600; }
 #mist-palette-overlay #mist-palette-dialog .mp-scroll { padding: 0 24px 8px; overflow: visible !important; }
 #mist-palette-overlay #mist-palette-dialog button { width: auto; min-width: 0; min-height: 32px; margin: 0; padding: 6px 10px; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important; font: inherit !important; cursor: pointer; white-space: normal; }
 #mist-palette-overlay #mist-palette-dialog button:hover { background: var(--mp-hover) !important; }
-#mist-palette-overlay #mist-palette-dialog button:disabled { opacity: .45; cursor: not-allowed; }
+#mist-palette-overlay #mist-palette-dialog button:disabled { opacity: .65; cursor: not-allowed; }
 #mist-palette-overlay #mist-palette-dialog .mp-icon { padding: 0; width: 32px; height: 32px; font: 23px/1 system-ui,sans-serif !important; }
 #mist-palette-overlay #mist-palette-dialog :is(button,input,select,summary):focus-visible { outline: none !important; box-shadow: none !important; text-decoration: underline; text-underline-offset: .25em; }
 #mist-palette-overlay #mist-palette-dialog .mp-icon:is(:hover,:focus-visible,:active) { text-decoration: none; background: transparent !important; color: var(--mp-accent) !important; }
@@ -72,7 +71,7 @@ body.mist-ui-ready.mist-custom-margins #chat > .mes.mist-letter[is_user="true"] 
 #mist-palette-overlay #mist-palette-dialog button[data-action="reset-color"] svg { width: 18px; height: 18px; flex: 0 0 auto; }
 #mist-palette-overlay #mist-palette-dialog :is(input,select) { min-width: 0; min-height: 34px; max-width: 100%; margin: 0; padding: 7px 9px; border: 0 !important; border-radius: 0 !important; background: var(--mp-soft) !important; font: inherit !important; font-size: 14px !important; box-shadow: none !important; color-scheme: light; }
 #mist-palette-overlay[data-night="true"] #mist-palette-dialog :is(input,select) { color-scheme: dark; }
-#mist-palette-overlay #mist-palette-dialog :is(input,select):disabled { opacity: .45; }
+#mist-palette-overlay #mist-palette-dialog :is(input,select):disabled { opacity: .65; }
 #mist-palette-overlay #mist-palette-dialog label { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 400; }
 #mist-palette-overlay #mist-palette-dialog small, #mist-palette-overlay #mist-palette-dialog .mp-text, #mist-palette-overlay #mist-palette-dialog .mp-toolbar > span { font-size: 11px !important; color: var(--mp-muted) !important; }
 #mist-palette-overlay #mist-palette-dialog .mp-context { display: grid; grid-template-columns: 1fr 1.15fr; gap: 20px; }
@@ -82,7 +81,8 @@ body.mist-ui-ready.mist-custom-margins #chat > .mes.mist-letter[is_user="true"] 
 #mist-palette-overlay #mist-palette-dialog .mp-manager > input { flex: 1; width: 110px; }
 #mist-palette-overlay #mist-palette-dialog .mp-manager button { font-size: 14px !important; padding: 5px 8px; }
 #mist-palette-overlay #mist-palette-dialog .mp-binding-note { display: block; margin-top: 8px; }
-#mist-palette-overlay #mist-palette-dialog .mp-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 18px 0; }
+#mist-palette-overlay #mist-palette-dialog .mp-binding-summary { display: flex; flex-wrap: wrap; gap: 6px 24px; margin-top: 12px; font-size: 12px; }
+#mist-palette-overlay #mist-palette-dialog .mp-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 18px; }
 #mist-palette-overlay #mist-palette-dialog .mp-tabs { display: flex; gap: 3px; }
 #mist-palette-overlay #mist-palette-dialog .mp-tabs button[aria-pressed="true"] { background: var(--mp-hover) !important; color: var(--mp-accent) !important; }
 #mist-palette-overlay #mist-palette-dialog .mp-generator { margin: 0 0 20px; padding: 0; border: 0 !important; background: transparent !important; }
@@ -163,20 +163,6 @@ body.mist-ui-ready.mist-custom-margins #chat > .mes.mist-letter[is_user="true"] 
 #mist-panel .mist-palette-entry { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left; }
 #mist-panel .mist-palette-entry .mist-palette-swatches { display: flex; gap: 4px; flex: 0 0 auto; }
 #mist-panel .mist-palette-swatches > span { display: block; width: 14px; height: 14px; flex: 0 0 auto; }
-/* Optional UI colors never enter the native drawers' variables. */
-body.mist-ui-ready #mist-shortcuts #mist-panel { background: var(--mist-own-bg,#F8F7F1) !important; color: var(--mist-own-text,#38352F) !important; }
-body.mist-ui-ready.mist-night #mist-shortcuts #mist-panel { background: var(--mist-own-bg,#282925) !important; color: var(--mist-own-text,#E5DED2) !important; }
-body.mist-ui-ready #mist-shortcuts #mist-panel .mist-section { background: var(--mist-own-soft,#F0EBE3) !important; }
-body.mist-ui-ready.mist-night #mist-shortcuts #mist-panel .mist-section { background: var(--mist-own-soft,#34352F) !important; }
-body.mist-ui-ready #mist-shortcuts #mist-panel small { color: var(--mist-own-muted,#817769) !important; }
-body.mist-ui-ready.mist-night #mist-shortcuts #mist-panel small { color: var(--mist-own-muted,#B8AFA2) !important; }
-body.mist-ui-ready #mist-shortcuts #mist-panel :is(select,input[type="number"],button:not(.mist-close):not(.mist-icon-button)) { background-color: var(--mist-own-field,#E7DECF) !important; color: var(--mist-own-text,#38352F) !important; -webkit-text-fill-color: currentColor !important; }
-body.mist-ui-ready.mist-night #mist-shortcuts #mist-panel :is(select,input[type="number"],button:not(.mist-close):not(.mist-icon-button)) { background-color: var(--mist-own-field,#44443C) !important; color: var(--mist-own-text,#E5DED2) !important; }
-body.mist-ui-ready #mist-shortcuts #mist-panel button:not(.mist-close):not(.mist-icon-button):hover { background: var(--mist-own-hover,#D8CBB9) !important; }
-body.mist-ui-ready.mist-night #mist-shortcuts #mist-panel button:not(.mist-close):not(.mist-icon-button):hover { background: var(--mist-own-hover,#525146) !important; }
-body.mist-ui-ready #mist-shortcuts #mist-panel { --mist-range-thumb: var(--mist-own-accent,#826448); }
-body.mist-ui-ready.mist-night #mist-shortcuts #mist-panel { --mist-range-thumb: var(--mist-own-accent,#B39A79); }
-body.mist-ui-ready #mist-shortcuts #mist-panel input[type="checkbox"]:checked { background: var(--mist-own-accent,#826448) !important; }
 @media(max-width:590px) {
   #mist-palette-overlay { padding: max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom)); }
   #mist-palette-overlay #mist-palette-dialog .mp-header, #mist-palette-overlay #mist-palette-dialog .mp-footer { padding-left: 17px; padding-right: 17px; }
