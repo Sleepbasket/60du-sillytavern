@@ -1,4 +1,4 @@
-import { COLOR_LABELS, CHAT_COLORS, PANEL_COLORS, paletteState, activePalette, bindPalette, deletePalette, createPalette, defaultPalette, parseColor, rgba, rgbCode, generatePalette, mixColor, contrastRatio } from './palette-settings.js?v=0.8.2';
+import { COLOR_LABELS, CHAT_COLORS, PANEL_COLORS, paletteState, activePalette, bindPalette, deletePalette, createPalette, defaultPalette, parseColor, rgba, rgbCode, generatePalette, mixColor, contrastRatio, notificationColors } from './palette-settings.js?v=0.9.2';
 
 const clone = value => structuredClone(value);
 export function quoteVariables(mode) {
@@ -39,7 +39,7 @@ export function initPalette({ settings, context, character, save, onChange }) {
       </div><div class="mp-preview-column"><div class="mp-section-heading"><h3>阅读预览</h3><small class="mp-preview-label"></small></div><article class="mp-sample"><div class="mp-reading-top"><span class="mp-role-name"></span><span class="mp-bars" aria-label="四条快捷条"><b></b><b></b><b></b><b></b></span></div><div class="mp-letter-head"><span>第三十五笺</span><time>十二月二日 · 午后</time></div><p>窗外的雨停了，他把温热的纸杯推到你手边。</p><p><q>“慢慢喝，今天的故事，还可以再讲长一点。”</q></p><p>你捧住杯子，掌心也跟着暖了起来。</p><div class="mp-meta">成文 36 秒 · 128 词元</div><div class="mp-sign"><span class="mist-letter-sign-name mp-sign-name"></span></div><div class="mp-sample-actions">1/1　 ›　 ···　 ✎</div></article>
         <div class="mp-section-heading mp-style-title"><h3>引号样式</h3></div><div class="mp-styles mp-tabs" role="group" aria-label="引号装饰"><button type="button" data-style="none">无</button><button type="button" data-style="tint">淡底色</button><button type="button" data-style="underline">下划线</button><button type="button" data-style="marker">荧光笔</button></div><label class="mp-marker" hidden>笔画高度<input type="range" name="paletteMarker" min="15" max="90" step="1" aria-label="荧光笔高度"><output></output></label><div class="mp-underline" hidden><div class="mp-line-choice"><span>线条</span><div class="mp-tabs" role="group" aria-label="下划线线条"><button type="button" data-line="solid">实线</button><button type="button" data-line="dashed">虚线</button></div></div><label class="mp-line-adjust">线条距离<input type="range" name="paletteLineOffset" min="0" max="6" step=".1" aria-label="下划线距离"><output class="mp-offset-value"></output></label><label class="mp-line-adjust mp-dash-adjust">虚线间距<input type="range" name="paletteDashGap" min="1" max="10" step=".1" aria-label="虚线间距"><output class="mp-dash-value"></output></label></div>
       </div></div>
-      <div class="mp-interface"><label class="mp-link"><span>界面联动<small>仅60度设置面板与糖豆人；编辑器保持原有配色</small></span><input type="checkbox" name="paletteLink"></label><div class="mp-interface-options" hidden><div class="mp-interface-list"></div><div class="mp-interface-sample"><span>60度 <small>界面预览</small></span><span class="mp-pacman"></span></div></div></div>
+      <div class="mp-interface"><label class="mp-link"><span>界面联动<small>60度设置面板、糖豆人与通知；编辑器保持原有配色</small></span><input type="checkbox" name="paletteLink"></label><div class="mp-interface-options" hidden><div class="mp-interface-list"></div><div class="mp-interface-sample"><span>60度 <small>界面预览</small></span><span class="mp-pacman"></span></div></div></div>
       <button type="button" data-action="reset-all" class="mp-text">恢复整套默认配色</button>
     </div><footer class="mp-footer"><span class="mp-status" role="status" aria-live="polite">仅预览，保存后生效</span><div><button type="button" data-action="close">取消</button><button type="button" data-action="save" class="mp-primary">保存并应用</button></div></footer>
   </section>`;
@@ -259,6 +259,8 @@ export function initPalette({ settings, context, character, save, onChange }) {
       last = key;
       for (const name of owned) body.style.removeProperty(name); owned.clear();
       for (const [name, value] of Object.entries(quoteVariables(result.mode))) ownVariable(name, value);
+      const toastMode = result.scheme && result.mode.link ? result.mode : defaultPalette(settings().night ? 'night' : 'day');
+      for (const [name, value] of Object.entries(notificationColors(toastMode, !!settings().night))) ownVariable('--mist-toast-' + name, value);
       if (result.scheme) {
         for (const name of CHAT_COLORS) ownVariable('--mist-chat-' + name, rgba(result.mode.colors[name]));
         // Toolbar colors follow the quote hue, keeping opacity usable independently.

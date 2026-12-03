@@ -1,5 +1,6 @@
 import { initTopbar } from './topbar.js?v=0.9.1';
-import { initLetter, registerLetterChatSurface } from './letter.js?v=0.7.1';
+import { initLetter, registerLetterChatSurface } from './letter.js?v=0.9.2';
+import { initSignaturePanel, messageSignature } from './signatures.js?v=0.9.2';
 import { initTeaHome } from './tea-home.js?v=0.9.0';
 import { initReception } from './reception.js';
 import { initHostTheme, initBrowserTheme } from './host-theme.js?v=0.7.2';
@@ -7,16 +8,16 @@ import { initReading } from './reading.js?v=0.7.1';
 import { initBackground } from './background.js?v=0.6.6';
 import { migrateBackgrounds, backgroundFor } from './background-settings.js?v=0.6.6';
 import { initGalleryPanel } from './gallery-panel.js?v=0.6.6';
-import { VERSION, initRelease } from './releases.js?v=0.9.1';
+import { VERSION, initRelease } from './releases.js?v=0.9.2';
 import { initTLE } from './tle.js?v=0.9.1';
 import { initRedbird } from './redbird.js?v=0.7.3';
-import { initPalette } from './palette.js?v=0.8.2';
-import { readingMargins } from './palette-settings.js?v=0.8.2';
+import { initPalette } from './palette.js?v=0.9.2';
+import { readingMargins } from './palette-settings.js?v=0.9.2';
 
 const KEY = 'manbei_shoutie';
 const DEFAULT = Object.freeze({
   themeActive: true, night: false, font: 100, mobileFont: 100, lineHeight: 175,
-  numericMode: false, fontPx: null, mobileFontPx: null, quoteTint: true, indent: false, equalMargins: false, readingMargins: null, palettes: null, dayBackground: 'plain', scope: 'global',
+  numericMode: false, fontPx: null, mobileFontPx: null, quoteTint: true, indent: false, equalMargins: false, readingMargins: null, palettes: null, signatures: null, dayBackground: 'plain', scope: 'global',
   focus: { x: 50, y: 25, scale: 100 }, characters: {},
   background: 'none', blur: 0, darkness: 55,
   backgroundFocus: { x: 50, y: 50, scale: 100, fit: 'cover' }, backgroundFocusByCharacter: {},
@@ -46,6 +47,7 @@ let backgroundView = null;
 let backgroundPanel = null;
 let releaseView = null;
 let paletteView = null;
+let signaturePanel = null;
 let readingMedia = null;
 let liveFrame = 0;
 const PHONE_MEDIA = '(max-width: 768px), (max-height: 600px) and (hover: none) and (pointer: coarse)';
@@ -168,6 +170,7 @@ function apply({ syncPanel = true } = {}) {
     panel.querySelector('[name="scope"] option[value="character"]').disabled = !current;
     panel.querySelector('.mist-focus-clear').disabled = !current || !s.characters?.[current.key];
     backgroundPanel?.sync();
+    signaturePanel?.sync();
     fitPanel();
   }
 }
@@ -235,7 +238,7 @@ function makePanel() {
     '<label class="mist-switch"><span>首行缩进</span><input type="checkbox" name="indent"></label>' +
     '<small>首行缩进为两个中文字符；默认关闭。</small>' +
     '<label class="mist-switch"><span>正文两端对齐</span><input type="checkbox" name="equalMargins"></label>' +
-    '<small>整行文字左右齐边，段落末行自然靠左；默认关闭。</small></div>' +
+    '<small>整行文字左右齐边，段落末行自然靠左；默认关闭。</small><div class="mist-signature-slot"></div></div>' +
     '<div class="mist-section"><strong>配色方案</strong><button type="button" class="mist-palette-entry"><span class="mist-palette-current">60度默认配色</span><span class="mist-palette-swatches" aria-hidden="true"></span></button><small>调整聊天、引号、署名文字与底色；支持自动配色及角色昼夜方案。</small></div>' +
     '<div class="mist-section mist-background-section"></div>' +
     '<div class="mist-section"><strong>三条快捷入口</strong><div class="mist-shortcut-options"></div></div>' +
@@ -265,7 +268,7 @@ function makePanel() {
       save(); apply();
     } else if (button.classList.contains('mist-reset')) {
       context().extensionSettings[KEY] = structuredClone(DEFAULT);
-      save(); apply();
+      save(); apply(); cleanupLetter.refreshSignatures?.();
     }
   });
   root.addEventListener('input', event => {
@@ -307,6 +310,9 @@ function makePanel() {
     } else return;
     save(); apply();
   });
+  signaturePanel = initSignaturePanel(root.querySelector('.mist-signature-slot'), {
+    settings, context, character, save, onChange: () => cleanupLetter.refreshSignatures?.()
+  });
   backgroundPanel = initGalleryPanel(root.querySelector('.mist-background-section'), {
     settings, context, character, save, storage: imageStore(),
     onChange: full => apply({ syncPanel: full })
@@ -325,7 +331,7 @@ function togglePanel(force) {
   panel.hidden = force === undefined ? !panel.hidden : !force;
   document.querySelector('.mist-settings-toggle')?.setAttribute('aria-expanded', String(!panel.hidden));
   fitPanel();
-  if (!panel.hidden) releaseView?.onOpen();
+  if (!panel.hidden) { signaturePanel?.sync(); releaseView?.onOpen(); }
 }
 function fitPanel() {
   const panel = document.getElementById('mist-panel');
@@ -354,7 +360,7 @@ function begin() {
   readingMedia.addEventListener?.('change', onReadingViewportChange);
   const link = document.createElement('link');
   link.id = 'mist-theme-link'; link.rel = 'stylesheet';
-  link.href = new URL('./theme.css?v=0.9.1', import.meta.url).href;
+  link.href = new URL('./theme.css?v=0.9.2', import.meta.url).href;
   document.head.append(link);
   const canvas = document.createElement('div');
   canvas.id = 'mist-chat-canvas';
@@ -366,7 +372,11 @@ function begin() {
   cleanupTeaHome = initTeaHome();
   cleanupReception = initReception();
   const { eventSource, event_types, eventTypes } = context();
-  const letterEvents = { eventSource, eventTypes: event_types || eventTypes };
+  const letterEvents = { eventSource, eventTypes: event_types || eventTypes,
+    formatSignature: (mes, name, shorten) => {
+      const ctx = context(), s = ctx?.extensionSettings?.[KEY];
+      return s ? messageSignature(s, ctx, mes, name, shorten) : shorten(name);
+    } };
   cleanupLetter = initLetter(letterEvents);
   reading = initReading();
   makePanel();
@@ -413,6 +423,7 @@ function stop({ restoreRedbirdLook = false } = {}) {
   backgroundPanel?.cleanup(); backgroundPanel = null;
   releaseView?.cleanup(); releaseView = null;
   paletteView?.cleanup(); paletteView = null;
+  signaturePanel?.cleanup(); signaturePanel = null;
   backgroundView?.cleanup();
   backgroundView = null;
   cleanupReception(); cleanupReception = () => {};

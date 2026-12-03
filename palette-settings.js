@@ -141,6 +141,21 @@ function readable(hex, background, target = 4.5) {
   }
   return mixColor(hex, end, high);
 }
+export function notificationColors(mode, night = false) {
+  const base = defaultPalette(night ? 'night' : 'day').colors;
+  const c = mode.colors;
+  // Composite transparent user colors onto the theme before computing contrast.
+  const paper = mixColor(base.panelBg.hex, c.panelBg.hex, c.panelBg.alpha / 100);
+  const accent = mixColor(paper, c.panelAccent.hex, c.panelAccent.alpha / 100);
+  const bg = mixColor(paper, accent, .07);
+  const text = readable(mixColor(bg, c.panelText.hex, c.panelText.alpha / 100), bg);
+  const result = { bg, text, accent: readable(accent, bg, 3) };
+  for (const [type, color] of Object.entries({ success: '#50835F', error: '#BB5550', warning: '#A97825', info: '#4C7F93' })) {
+    // A small shared tint softens the dot; its original status hue remains dominant.
+    result[type] = readable(mixColor(mixColor(color, paper, .15), accent, .06), bg, 3);
+  }
+  return result;
+}
 function signaturePaper(seed, mode) {
   const night = mode === 'night', alpha = night ? 22 : 16;
   const backgrounds = night ? ['#242522'] : ['#F8F7F1', '#F0EBE3'];

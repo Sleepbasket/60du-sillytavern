@@ -24,7 +24,7 @@ export function registerLetterChatSurface() {
   managedMode = true;
 }
 
-export function initLetter({ eventSource, eventTypes } = {}) {
+export function initLetter({ eventSource, eventTypes, formatSignature } = {}) {
   const chat = $('#chat')[0];
   if (!chat) return () => {};
   const doc = chat.ownerDocument;
@@ -101,6 +101,13 @@ export function initLetter({ eventSource, eventTypes } = {}) {
     if (han.length >= 2) return han.slice(-2).join('');
     const latin = clean.split(/\s+/).filter(Boolean);
     return latin.length > 1 ? latin[latin.length - 1] : clean;
+  }
+  function updateSignature(mes, block) {
+    const stamp = block?.querySelector(':scope > .mist-letter-sign > .mist-letter-sign-name');
+    if (!stamp) return;
+    const name = block.querySelector('.ch_name .name_text')?.textContent?.trim()
+      || mes.getAttribute('ch_name') || '';
+    setText(stamp, formatSignature ? formatSignature(mes, name, signatureOf) : signatureOf(name));
   }
   /* ===== 05. 耗时与 Token ===== */
   function durationOf(raw) {
@@ -207,9 +214,7 @@ export function initLetter({ eventSource, eventTypes } = {}) {
       sign.append(make('mist-letter-sign-name', '', 'span'));
       block.append(sign);
     }
-    const name = block.querySelector('.ch_name .name_text')?.textContent?.trim()
-      || mes.getAttribute('ch_name') || '';
-    setText(sign.querySelector('.mist-letter-sign-name'), signatureOf(name));
+    updateSignature(mes, block);
     moveSwipeControls(mes, block);
     if (!mes.classList.contains('mist-letter')) mes.classList.add('mist-letter');
   }
@@ -278,7 +283,7 @@ export function initLetter({ eventSource, eventTypes } = {}) {
   });
   observer?.observe(chat, {
     childList: true, subtree: true, characterData: true, attributes: true,
-    attributeFilter: ['class', 'mesid', 'is_system', 'type', 'timestamp', 'ch_name']
+    attributeFilter: ['class', 'mesid', 'is_system', 'is_user', 'type', 'timestamp', 'ch_name']
   });
   // Native render events normally provide a row index. A broad refresh is only
   // needed when the host supplies no row identity (e.g. loading old history).
@@ -340,6 +345,10 @@ export function initLetter({ eventSource, eventTypes } = {}) {
     chat.querySelectorAll('.mes.mist-letter').forEach(cleanupMessage);
     chat.querySelectorAll('.mist-letter-opening, .mist-letter-head, .mist-letter-sign')
       .forEach(el => el.remove());
+  };
+  // A settings edit only refreshes mounted stamps, never the text or swipe controls.
+  cleanup.refreshSignatures = () => {
+    if (active) chat.querySelectorAll('.mes.mist-letter').forEach(mes => updateSignature(mes, mes.querySelector(':scope > .mes_block')));
   };
   sync();
   return cleanup;
