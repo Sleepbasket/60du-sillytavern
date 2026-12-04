@@ -2940,7 +2940,7 @@ body.mist-ui-ready #advanced-formatting-cc-notice.info-block.warning span {
 }
 
 /* ===== 20.17 WORLD INFO SELECT2 ===== */
-/* 所有世界书选择器：统一浅咖底、无黑色边框 */
+/* 世界书选择器使用昼夜纸色；选中与悬停色在夜间统一切换。 */
 body.mist-ui-ready #WorldInfo .select2-container--default .select2-selection {
   color: var(--mist-panel-ink) !important;
   background: var(--mist-panel-code) !important;
@@ -3000,7 +3000,7 @@ body.mist-ui-ready #WorldInfo .select2-search__field::placeholder {
 body.mist-ui-ready #WorldInfo .select2-selection__choice {
   color: var(--mist-deep-ink) !important;
   -webkit-text-fill-color: var(--mist-deep-ink) !important;
-  background: #DDD1BE !important;
+  background: var(--mist-world-choice-bg, #DDD1BE) !important;
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -3013,7 +3013,7 @@ body.mist-ui-ready #WorldInfo .select2-selection__choice__remove {
   border: 0 !important;
 }
 body.mist-ui-ready #WorldInfo .select2-selection__choice__remove:hover {
-  color: #7E674A !important;
+  color: var(--mist-world-choice-hover-ink, #7E674A) !important;
   background: transparent !important;
 }
 /* 下拉箭头和清除按钮 */
@@ -3060,13 +3060,13 @@ body.mist-ui-ready:has(#WorldInfo.openDrawer) .select2-container--open .select2-
 body.mist-ui-ready:has(#WorldInfo.openDrawer) .select2-container--open .select2-results__option--highlighted {
   color: var(--mist-panel-ink) !important;
   -webkit-text-fill-color: var(--mist-panel-ink) !important;
-  background: #EEE7DD !important;
+  background: var(--mist-world-hover-bg, #EEE7DD) !important;
 }
 /* 已选中的世界书 */
 body.mist-ui-ready:has(#WorldInfo.openDrawer) .select2-container--open .select2-results__option--selected,
 body.mist-ui-ready:has(#WorldInfo.openDrawer) .select2-container--open .select2-results__option[aria-selected="true"] {
-  color: #6D573E !important;
-  -webkit-text-fill-color: #6D573E !important;
+  color: var(--mist-world-selected-ink, #6D573E) !important;
+  -webkit-text-fill-color: var(--mist-world-selected-ink, #6D573E) !important;
   background: var(--mist-paper-alt) !important;
 }
 /* 下拉框自带搜索框 */
@@ -4879,6 +4879,10 @@ body.mist-ui-ready.mist-night {
   --mist-paper-alt: #393A35;
   --mist-hover: #393A35;
   --mist-accent: #C4A980;
+  --mist-world-choice-bg: #45433C;
+  --mist-world-choice-hover-ink: var(--mist-ink);
+  --mist-world-hover-bg: #41423B;
+  --mist-world-selected-ink: var(--mist-ink);
   --mist-compose-panel: #30312E;
   --mist-compose-hover: #383A35;
   --mist-compose-active: #454640;
